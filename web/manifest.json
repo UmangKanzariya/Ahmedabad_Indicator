@@ -1,0 +1,35 @@
+{
+    "name": "Ahmedabad Indicator - Transit Guide",
+    "short_name": "Ahmedabad Indicator",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#0B132B",
+    "theme_color": "#0B132B",
+    "description": "Offline Transit Guide for Ahmedabad Metro, BRTS Janmarg, and AMTS City Bus.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

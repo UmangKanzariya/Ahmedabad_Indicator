@@ -1,0 +1,129 @@
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:ahmedabad_indicator/core/constants.dart';
+import 'package:ahmedabad_indicator/data/local_database.dart';
+import 'package:ahmedabad_indicator/models/favorite_trip.dart';
+import 'package:ahmedabad_indicator/providers/transit_provider.dart';
+import 'package:ahmedabad_indicator/services/user_location.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+
+    final file = File('assets/data/transit_full.json');
+    expect(file.existsSync(), true);
+
+    // Load full dataset into LocalDatabase
+    await LocalDatabase.instance.loadFullDataset();
+  });
+
+  group('Near Me Spatial Distance Tests', () {
+    test('Near Me at ISKCON coordinates detects ISKCON area stops (<100m)', () async {
+      final db = LocalDatabase.instance;
+      // ISKCON SG Highway Coordinates
+      final nearby = await db.findNearbyStops(
+        latitude: UserLocation.iskcon.latitude,
+        longitude: UserLocation.iskcon.longitude,
+        limit: 10,
+      );
+
+      expect(nearby.isNotEmpty, true);
+      final closest = nearby.first;
+      expect(closest.distanceMeters < 100, true);
+      expect(nearby.any((item) => item.stop.name.toLowerCase().contains('iskcon')), true);
+      expect(closest.walkingMinutes <= 3, true);
+      expect(closest.formattedDistance.contains('m'), true);
+    });
+
+    test('Near Me at GIFT City coordinates detects GIFT City Metro as #1 (<50m)', () async {
+      final db = LocalDatabase.instance;
+      final nearby = await db.findNearbyStops(
+        latitude: UserLocation.giftCity.latitude,
+        longitude: UserLocation.giftCity.longitude,
+        limit: 10,
+      );
+
+      expect(nearby.isNotEmpty, true);
+      final closest = nearby.first;
+      expect(closest.stop.id, 'm_gift_city');
+      expect(closest.distanceMeters < 50, true);
+      expect(closest.stop.transitType, TransitType.metro);
+    });
+
+    test('Near Me with Metro filter only returns Metro stations', () async {
+      final db = LocalDatabase.instance;
+      final nearby = await db.findNearbyStops(
+        latitude: 23.0392, // Old High Court
+        longitude: 72.5714,
+        transitType: TransitType.metro,
+        limit: 10,
+      );
+
+      expect(nearby.isNotEmpty, true);
+      expect(nearby.every((item) => item.stop.transitType == TransitType.metro), true);
+    });
+  });
+
+  group('Dynamic Starred Favorites Tests', () {
+    test('Save, query, verify, and delete dynamic favorites', () async {
+      final db = LocalDatabase.instance;
+      final allStops = await db.getAllStops();
+
+      final thaltej = allStops.firstWhere((s) => s.id == 'm_thaltej');
+      final kalupur = allStops.firstWhere((s) => s.id == 'm_kalupur');
+
+      final fav = FavoriteTrip(
+        id: 'test_fav_thaltej_kalupur',
+        label: 'Daily Office Commute',
+        fromStop: thaltej,
+        toStop: kalupur,
+        timestamp: DateTime.now().millisecondsSinceEpoch,
+      );
+
+      // 1. Save
+      await db.saveFavoriteTrip(fav);
+
+      // 2. Query
+      final favorites = await db.getFavoriteTrips();
+      expect(favorites.any((f) => f.id == fav.id), true);
+
+      // 3. isFavorite check
+      final isFav = await db.isFavorite(thaltej.id, kalupur.id);
+      expect(isFav, true);
+
+      // 4. Delete
+      await db.deleteFavoriteTrip(fav.id);
+      final afterDelete = await db.getFavoriteTrips();
+      expect(afterDelete.any((f) => f.id == fav.id), false);
+    });
+
+    test('TransitProvider toggleFavorite and selectFavorite integration', () async {
+      final provider = TransitProvider();
+      await provider.initialize();
+
+      final allStops = provider.allStops;
+      final from = allStops.firstWhere((s) => s.id == 'm_gift_city');
+      final to = allStops.firstWhere((s) => s.id == 'm_thaltej');
+
+      // Toggle ON
+      await provider.toggleFavorite(from, to, customLabel: '🏢 GIFT to Thaltej');
+      expect(provider.isCurrentFavorite(from, to), true);
+      expect(provider.favoriteTrips.any((f) => f.label == '🏢 GIFT to Thaltej'), true);
+
+      // Select favorite
+      final fav = provider.favoriteTrips.firstWhere((f) => f.label == '🏢 GIFT to Thaltej');
+      provider.selectFavorite(fav);
+      expect(provider.fromStop?.id, from.id);
+      expect(provider.toStop?.id, to.id);
+
+      // Toggle OFF
+      await provider.toggleFavorite(from, to);
+      expect(provider.isCurrentFavorite(from, to), false);
+    });
+  });
+}
