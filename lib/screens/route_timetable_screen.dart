@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/app_theme.dart';
 import '../core/app_translations.dart';
 import '../core/constants.dart';
 import '../core/transit_speed_config.dart';
@@ -175,19 +176,18 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                           },
                           borderRadius: BorderRadius.circular(20),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
+                              color: AppTheme.cloudSurface,
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.swap_vert_rounded, size: 16, color: Color(0xFF0284C7)),
+                                const Icon(Icons.swap_vert_rounded, size: 16, color: AppTheme.accentTeal),
                                 const SizedBox(width: 4),
                                 Text(
                                   AppTranslations.get('switch_direction'),
-                                  style: const TextStyle(color: Color(0xFF0284C7), fontSize: 11.5, fontWeight: FontWeight.w700),
+                                  style: const TextStyle(color: AppTheme.obsidian, fontSize: 11.5, fontWeight: FontWeight.w800),
                                 ),
                               ],
                             ),
@@ -273,21 +273,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: route.transitType == TransitType.metro
-                            ? const Color(0xFFF0F9FF)
-                            : (route.transitType == TransitType.brts
-                                ? const Color(0xFFF0FDF4)
-                                : const Color(0xFFFFFBEB)),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: route.transitType == TransitType.metro
-                              ? const Color(0xFFBAE6FD)
-                              : (route.transitType == TransitType.brts
-                                  ? const Color(0xFFBBF7D0)
-                                  : const Color(0xFFFDE68A)),
-                        ),
-                      ),
+                      decoration: AppTheme.softTealCardDecoration(radius: 12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -300,11 +286,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                                         ? Icons.directions_bus_rounded
                                         : Icons.info_outline_rounded),
                                 size: 18,
-                                color: route.transitType == TransitType.metro
-                                    ? const Color(0xFF0284C7)
-                                    : (route.transitType == TransitType.brts
-                                        ? const Color(0xFF16A34A)
-                                        : const Color(0xFFD97706)),
+                                color: AppTheme.accentTealDark,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -314,7 +296,11 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                                       : (route.transitType == TransitType.brts
                                           ? (isGu ? 'BRTS જનમાર્ગ કોરિડોર' : 'BRTS Janmarg Dedicated Corridor')
                                           : (isGu ? 'AMTS સિટી બસ સેવા' : 'AMTS Municipal Feeder Service')),
-                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13,
+                                    color: AppTheme.obsidian,
+                                  ),
                                 ),
                               ),
                             ],
@@ -322,14 +308,14 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                           const SizedBox(height: 8),
                           Row(
                             children: [
-                              Icon(Icons.schedule_rounded, size: 14, color: Colors.grey.shade600),
+                              const Icon(Icons.schedule_rounded, size: 14, color: AppTheme.accentTealDark),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
                                   isGu
                                       ? 'પ્રથમ સેવા: ~$firstService • છેલ્લી: ~$lastService'
                                       : 'First service: ~$firstService • Last: ~$lastService',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey.shade800),
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.obsidian),
                                 ),
                               ),
                             ],
@@ -339,22 +325,22 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                             isGu
                                 ? '* અંદાજિત સમયપત્રક. ચોક્કસ સમય માટે સત્તાવાર AMTS/Janmarg/GMRC બોર્ડ પર ચકાસો.'
                                 : '* Estimated schedule. Check official AMTS / Janmarg / Metro terminal boards for exact timings.',
-                            style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Colors.grey.shade600),
+                            style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: AppTheme.textSecondary),
                           ),
                         ],
                       ),
                     ),
-                    const Divider(height: 20),
+                    const Divider(height: 20, color: AppTheme.cloudSurface),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
                           'Operating Hours: ${route.operatingHours ?? "06:00 AM - 11:00 PM"}',
-                          style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                          style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary, fontWeight: FontWeight.w600),
                         ),
                         Text(
                           'Total ${route.stopIds.length} Stations',
-                          style: TextStyle(fontSize: 11.5, color: primaryColor, fontWeight: FontWeight.w700),
+                          style: const TextStyle(fontSize: 11.5, color: AppTheme.accentTealDark, fontWeight: FontWeight.w800),
                         ),
                       ],
                     ),
@@ -362,15 +348,8 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: route.transitType == TransitType.metro
-                            ? const Color(0xFFF0F9FF)
-                            : (route.transitType == TransitType.brts ? const Color(0xFFF0FDF4) : const Color(0xFFFFFBEB)),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: route.transitType == TransitType.metro
-                              ? const Color(0xFFBAE6FD)
-                              : (route.transitType == TransitType.brts ? const Color(0xFFBBF7D0) : const Color(0xFFFDE68A)),
-                        ),
+                        color: AppTheme.cloudSurface,
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
                         children: [
@@ -379,9 +358,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                                 ? Icons.verified_rounded
                                 : (route.transitType == TransitType.brts ? Icons.bolt_rounded : Icons.info_outline_rounded),
                             size: 15,
-                            color: route.transitType == TransitType.metro
-                                ? const Color(0xFF0284C7)
-                                : (route.transitType == TransitType.brts ? const Color(0xFF16A34A) : const Color(0xFFD97706)),
+                            color: AppTheme.accentTeal,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -391,12 +368,10 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                                   : (route.transitType == TransitType.brts
                                       ? 'Dedicated BRTS Lane • Departs Every 4-8 mins'
                                       : 'Mixed Road Traffic • Allow 5-10 min commute buffer'),
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: route.transitType == TransitType.metro
-                                    ? const Color(0xFF0369A1)
-                                    : (route.transitType == TransitType.brts ? const Color(0xFF15803D) : const Color(0xFFB45309)),
+                                color: AppTheme.obsidian,
                               ),
                             ),
                           ),
@@ -453,20 +428,23 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                             isLast: isLast,
                             isInterchange: stop.isInterchange,
                             nodeColor: isFirst
-                                ? Colors.amber.shade600
-                                : (isLast ? Colors.redAccent : (stop.isInterchange ? Colors.amber.shade400 : Colors.white)),
-                            nodeBorderColor: stop.isInterchange ? Colors.amber.shade900 : primaryColor,
+                                ? AppTheme.originGreen
+                                : (isLast
+                                    ? AppTheme.destRed
+                                    : (stop.isInterchange ? AppTheme.accentTealPill : Colors.white)),
+                            nodeBorderColor:
+                                stop.isInterchange ? AppTheme.accentTealDark : primaryColor,
                           ),
                           child: Padding(
                             padding: const EdgeInsets.only(left: 56),
                             child: Card(
                               margin: const EdgeInsets.fromLTRB(0, 3, 16, 3),
-                              elevation: 1,
+                              elevation: 0.8,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(14),
                                 side: stop.isInterchange
-                                    ? BorderSide(color: Colors.amber.shade300, width: 1.2)
-                                    : BorderSide(color: Colors.grey.shade200),
+                                    ? const BorderSide(color: AppTheme.accentTealBorder, width: 1.3)
+                                    : const BorderSide(color: AppTheme.borderSubtle),
                               ),
                               child: ListTile(
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
@@ -478,6 +456,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                                         style: TextStyle(
                                           fontWeight: isFirst || isLast ? FontWeight.w800 : FontWeight.w600,
                                           fontSize: 13.5,
+                                          color: AppTheme.obsidian,
                                         ),
                                       ),
                                     ),
@@ -486,21 +465,21 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                                         margin: const EdgeInsets.only(right: 6),
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: Colors.blue.shade100,
-                                          borderRadius: BorderRadius.circular(4),
-                                          border: Border.all(color: Colors.blue.shade300),
+                                          color: AppTheme.softTint(AppTheme.metroColor, alpha: 24),
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(color: AppTheme.softTint(AppTheme.metroColor, alpha: 80)),
                                         ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(Icons.directions_bus_rounded, size: 10, color: Colors.blue.shade900),
-                                            const SizedBox(width: 3),
+                                          children: const [
+                                            Icon(Icons.directions_bus_rounded, size: 10, color: AppTheme.metroColor),
+                                            SizedBox(width: 3),
                                             Text(
                                               'BUS NEARBY',
                                               style: TextStyle(
                                                 fontSize: 8.5,
                                                 fontWeight: FontWeight.w800,
-                                                color: Colors.blue.shade900,
+                                                color: AppTheme.metroColor,
                                               ),
                                             ),
                                           ],
@@ -508,17 +487,17 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                                       ),
                                     if (stop.isInterchange)
                                       Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: Colors.amber.shade100,
-                                          borderRadius: BorderRadius.circular(4),
+                                          color: AppTheme.cloudSurface,
+                                          borderRadius: BorderRadius.circular(6),
                                         ),
-                                        child: Text(
+                                        child: const Text(
                                           'INTERCHANGE',
                                           style: TextStyle(
                                             fontSize: 9,
                                             fontWeight: FontWeight.w800,
-                                            color: Colors.amber.shade900,
+                                            color: AppTheme.obsidian,
                                           ),
                                         ),
                                       ),
@@ -529,20 +508,38 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                                     if (stop.gujaratiName != null) ...[
                                       Text(
                                         stop.gujaratiName!,
-                                        style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                                        style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
                                       ),
                                       const SizedBox(width: 8),
-                                      Text('•', style: TextStyle(color: Colors.grey.shade400)),
+                                      const Text('•', style: TextStyle(color: AppTheme.textMuted)),
                                       const SizedBox(width: 8),
                                     ],
-                                    Text(
-                                      isFirst ? 'Origin Stop' : '+$minutesFromStart min',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: isFirst ? Colors.amber.shade800 : Colors.grey.shade700,
-                                        fontWeight: FontWeight.w600,
+                                    if (isFirst)
+                                      Container(
+                                        margin: const EdgeInsets.only(top: 2),
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.accentTeal,
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: const Text(
+                                          'ORIGIN STOP',
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      )
+                                    else
+                                      Text(
+                                        '+$minutesFromStart min',
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          color: AppTheme.textSecondary,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
-                                    ),
                                   ],
                                 ),
                                 trailing: PopupMenuButton<String>(

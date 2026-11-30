@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_theme.dart';
 import '../../core/app_translations.dart';
 import '../../screens/fare_calculator_screen.dart';
 import '../../screens/metro_network_screen.dart';
@@ -23,28 +24,28 @@ class TransitServicesGrid extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+                  color: AppTheme.obsidian,
                   letterSpacing: 0.2,
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF), // Blue 50
+                  color: AppTheme.accentTealPill,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFBFDBFE)), // Blue 200
+                  border: Border.all(color: AppTheme.accentTealBorder),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: const [
-                    Icon(Icons.bolt_rounded, size: 12, color: Color(0xFF1D4ED8)),
-                    SizedBox(width: 4),
+                    Icon(Icons.bolt_rounded, size: 12, color: AppTheme.accentTealDark),
+                    SizedBox(width: 3),
                     Text(
                       'LIVE',
                       style: TextStyle(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF1D4ED8),
+                        color: AppTheme.accentTealDark,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -60,7 +61,7 @@ class TransitServicesGrid extends StatelessWidget {
               Expanded(
                 child: _buildBentoCard(
                   icon: Icons.alt_route_rounded,
-                  color: const Color(0xFFEA580C), // Orange
+                  color: AppTheme.obsidian,
                   title: AppTranslations.get('bus_routes'),
                   subtitle: AppTranslations.get('bus_routes_sub'),
                   onTap: () {
@@ -76,7 +77,7 @@ class TransitServicesGrid extends StatelessWidget {
               Expanded(
                 child: _buildBentoCard(
                   icon: Icons.subway_rounded,
-                  color: const Color(0xFF0284C7), // Blue
+                  color: AppTheme.metroColor,
                   title: AppTranslations.get('metro_network'),
                   subtitle: AppTranslations.get('metro_network_sub'),
                   onTap: () {
@@ -96,7 +97,7 @@ class TransitServicesGrid extends StatelessWidget {
               Expanded(
                 child: _buildBentoCard(
                   icon: Icons.payments_rounded,
-                  color: const Color(0xFF16A34A), // Green
+                  color: AppTheme.amtsColor,
                   title: AppTranslations.get('fare_chart'),
                   subtitle: AppTranslations.get('fare_chart_sub'),
                   onTap: () {
@@ -112,7 +113,7 @@ class TransitServicesGrid extends StatelessWidget {
               Expanded(
                 child: _buildBentoCard(
                   icon: Icons.my_location_rounded,
-                  color: const Color(0xFFD97706), // Amber
+                  color: AppTheme.accentTeal,
                   title: AppTranslations.get('near_me'),
                   subtitle: AppTranslations.get('near_me_sub'),
                   onTap: () {
@@ -135,18 +136,7 @@ class TransitServicesGrid extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A0F172A),
-            blurRadius: 8,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
+      decoration: AppTheme.bentoCardDecoration(radius: 16),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -159,8 +149,8 @@ class TransitServicesGrid extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Color.alphaBlend(color.withAlpha(26), Colors.white),
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppTheme.softTint(color, alpha: 24),
+                    borderRadius: BorderRadius.circular(11),
                   ),
                   child: Icon(icon, color: color, size: 20),
                 ),
@@ -174,7 +164,7 @@ class TransitServicesGrid extends StatelessWidget {
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 13,
-                          color: Color(0xFF0F172A),
+                          color: AppTheme.obsidian,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -182,10 +172,10 @@ class TransitServicesGrid extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w500,
-                          color: Colors.grey.shade500,
+                          color: AppTheme.textSecondary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -193,8 +183,8 @@ class TransitServicesGrid extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.arrow_forward_ios_rounded,
-                    size: 11, color: Colors.grey.shade400),
+                const Icon(Icons.arrow_forward_ios_rounded,
+                    size: 11, color: AppTheme.textMuted),
               ],
             ),
           ),

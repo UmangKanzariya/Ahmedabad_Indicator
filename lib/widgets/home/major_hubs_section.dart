@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/app_theme.dart';
 import '../../core/app_translations.dart';
 import '../../models/stop_model.dart';
 import '../../providers/transit_provider.dart';
@@ -101,11 +102,11 @@ class MajorHubsSection extends StatelessWidget {
                   children: [
                     Container(
                       padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.amber.shade100,
+                      decoration: const BoxDecoration(
+                        color: AppTheme.accentTealPill,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(Icons.hub_rounded, color: Colors.amber.shade900, size: 24),
+                      child: const Icon(Icons.hub_rounded, color: AppTheme.accentTealDark, size: 24),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -129,8 +130,8 @@ class MajorHubsSection extends StatelessWidget {
                 const Divider(),
                 ListTile(
                   leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFFEF3C7),
-                    child: Icon(Icons.trip_origin_rounded, color: Color(0xFFD97706), size: 20),
+                    backgroundColor: AppTheme.accentTealSurface,
+                    child: Icon(Icons.trip_origin_rounded, color: AppTheme.accentTeal, size: 20),
                   ),
                   title: Text(
                     isGu ? 'આ હબથી મુસાફરી શરૂ કરો (From)' : 'Depart from this Hub (Set as From)',
@@ -237,15 +238,15 @@ class MajorHubsSection extends StatelessWidget {
   Color _getHubColor(String searchKey) {
     switch (searchKey) {
       case 'Old High Court':
-        return const Color(0xFF0284C7);
+        return AppTheme.metroColor;
       case 'Kalupur':
         return const Color(0xFF1D4ED8);
       case 'Shivranjani':
-        return const Color(0xFFDC2626);
+        return AppTheme.brtsColor;
       case 'Lal Darwaja':
-        return const Color(0xFF16A34A);
+        return AppTheme.amtsColor;
       default:
-        return const Color(0xFFF59E0B);
+        return AppTheme.accentTeal;
     }
   }
 

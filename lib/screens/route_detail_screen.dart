@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/app_theme.dart';
 import '../core/constants.dart';
 import '../core/app_translations.dart';
 import '../models/trip_plan.dart';
@@ -42,26 +43,14 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // Top Summary Card (Modern Clean Light Design)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                border: Border(
-                  bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1.2),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0x080F172A),
-                    blurRadius: 14,
-                    offset: Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 820),
+            // Top Obsidian Boarding-Pass Hero Card (Unique Journey Ticket Layout)
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: Container(
+                  margin: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                  padding: const EdgeInsets.all(18),
+                  decoration: AppTheme.heroDarkCardDecoration(radius: 22),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -69,73 +58,66 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 11, vertical: 5),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFEF3C7),
+                              color: AppTheme.accentTeal,
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: const Color(0xFFFDE68A)),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(plan.tag.icon, size: 14, color: const Color(0xFFB45309)),
-                                const SizedBox(width: 4),
+                                Icon(plan.tag.icon,
+                                    size: 13, color: Colors.white),
+                                const SizedBox(width: 5),
                                 Text(
                                   plan.tag.label,
                                   style: const TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFFB45309),
+                                    color: Colors.white,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          Row(
-                            children: [
-                              const Icon(Icons.schedule_rounded, color: Color(0xFF64748B), size: 18),
-                              const SizedBox(width: 4),
-                              Text(
-                                '${plan.totalMinutes} ${AppTranslations.get('mins')}',
-                                style: const TextStyle(
-                                  color: Color(0xFF0F172A),
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFDCFCE7),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: const Color(0xFFBBF7D0)),
-                                ),
-                                child: Text(
-                                  isGu
-                                      ? '₹${plan.totalFare.toStringAsFixed(0)} (અંદાજિત)'
-                                      : '₹${plan.totalFare.toStringAsFixed(0)} (Est.)',
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.white10,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.offline_pin_rounded,
+                                    size: 12, color: AppTheme.accentTealLight),
+                                const SizedBox(width: 4),
+                                Text(
+                                  isGu ? 'ઑફલાઇન રૂટ' : 'Offline Verified',
                                   style: const TextStyle(
-                                    color: Color(0xFF15803D),
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 13,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white70,
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
                       Text(
                         '$origName  ➔  $destName',
                         style: const TextStyle(
-                          color: Color(0xFF0F172A),
-                          fontSize: 18,
+                          color: Colors.white,
+                          fontSize: 19,
                           fontWeight: FontWeight.w800,
+                          height: 1.25,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 5),
                       Text(
                         plan.isDirect
                             ? (isGu
@@ -145,36 +127,78 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                                 ? '${plan.legs.length} લેગ ટ્રાન્સફર સાથે • ${plan.totalStopsCount} સ્ટોપ'
                                 : '${plan.legs.length} legs with interchange • ${plan.totalStopsCount} stops'),
                         style: const TextStyle(
-                          color: Color(0xFF64748B),
-                          fontSize: 13,
+                          color: Color(0xFF94A3B8),
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFFBEB),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFFDE68A), width: 1),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.info_outline_rounded, size: 13, color: Color(0xFFD97706)),
-                            const SizedBox(width: 6),
-                            Text(
-                              AppTranslations.get('offline_schedule_notice'),
-                              style: const TextStyle(
-                                color: Color(0xFF92400E),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
+                      const SizedBox(height: 16),
+
+                      // 3 Stat Tiles Inside Boarding Pass (Time • Fare • Stops)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildBoardingStatTile(
+                              value: '${plan.totalMinutes}',
+                              label: AppTranslations.get('mins'),
+                              bgColor: AppTheme.accentTeal,
                             ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _buildBoardingStatTile(
+                              value: '₹${plan.totalFare.toStringAsFixed(0)}',
+                              label: isGu ? 'અંદાજિત ભાડું' : 'Est. Fare',
+                              bgColor: const Color(0xFF059669),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _buildBoardingStatTile(
+                              value: '${plan.totalStopsCount}',
+                              label: AppTranslations.get('stops'),
+                              bgColor: const Color(0xFF334155),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
+                  ),
+                ),
+              ),
+            ),
+
+            // Offline Schedule Notice Pill
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: AppTheme.accentTealSurface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppTheme.accentTealBorder),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.info_outline_rounded,
+                            size: 14, color: AppTheme.accentTealDark),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            AppTranslations.get('offline_schedule_notice'),
+                            style: const TextStyle(
+                              color: AppTheme.accentTealDark,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -472,6 +496,45 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
     );
   }
 
+  Widget _buildBoardingStatTile({
+    required String value,
+    required String label,
+    required Color bgColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTransferDivider({
     required StopModel interchangeStop,
     required TransitType nextTransitType,
@@ -485,27 +548,17 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
         child: Container(
           constraints: const BoxConstraints(maxWidth: 540),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFFBEB), // Amber 50
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFFDE68A), width: 1.5), // Amber 200
-            boxShadow: [
-              BoxShadow(
-                color: Colors.amber.withAlpha(20),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
+          decoration: AppTheme.softTealCardDecoration(radius: 16),
           child: Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade100,
+                decoration: const BoxDecoration(
+                  color: AppTheme.accentTealPill,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.directions_walk_rounded, color: Colors.amber.shade900, size: 20),
+                child: const Icon(Icons.directions_walk_rounded,
+                    color: AppTheme.accentTealDark, size: 20),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -517,8 +570,8 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                       isGujarati
                           ? '$interchangeName પર બદલો'
                           : 'Transfer at $interchangeName',
-                      style: TextStyle(
-                        color: Colors.amber.shade900,
+                      style: const TextStyle(
+                        color: AppTheme.obsidian,
                         fontWeight: FontWeight.w800,
                         fontSize: 13.5,
                       ),
@@ -530,9 +583,9 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                       isGujarati
                           ? '${nextTransitType.badgeText} માં બદલો (~૫ મિનિટ ચાલવાનું/રાહ)'
                           : 'Switch to ${nextTransitType.displayName} (~5 min walk/wait)',
-                      style: TextStyle(
-                        color: Colors.brown.shade800,
-                        fontWeight: FontWeight.w500,
+                      style: const TextStyle(
+                        color: AppTheme.accentTealDark,
+                        fontWeight: FontWeight.w600,
                         fontSize: 12,
                       ),
                     ),

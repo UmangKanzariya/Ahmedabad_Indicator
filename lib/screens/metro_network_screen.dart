@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/app_theme.dart';
 import '../core/constants.dart';
 import '../core/app_translations.dart';
 import '../data/initial_data.dart';
@@ -57,10 +58,10 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
-          indicatorColor: const Color(0xFFF59E0B),
+          indicatorColor: AppTheme.accentTeal,
           indicatorWeight: 3.5,
-          labelColor: const Color(0xFF0F172A),
-          unselectedLabelColor: const Color(0xFF64748B),
+          labelColor: AppTheme.obsidian,
+          unselectedLabelColor: AppTheme.textSecondary,
           labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
           tabs: [
             Tab(
@@ -126,35 +127,45 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
         constraints: const BoxConstraints(maxWidth: 820),
         child: Column(
           children: [
-            // Line Summary Banner
+            // Line Hero Stats Strip in Deep Obsidian (Option C Subway Map Explorer)
             Container(
-              margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: Color.alphaBlend(lineColor.withAlpha(20), Colors.white),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Color.alphaBlend(lineColor.withAlpha(77), Colors.white)),
-              ),
+              margin: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: AppTheme.heroDarkCardDecoration(radius: 14),
               child: Row(
                 children: [
-                  Icon(Icons.subway_rounded, size: 20, color: lineColor),
+                  Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: lineColor,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Icons.subway_rounded, size: 16, color: Colors.white),
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      '${stops.length} Stations • Active Metro Corridor',
-                      style: TextStyle(
+                      '${stops.length} Stations • $lineTitle Corridor',
+                      style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: lineColor,
+                        color: Colors.white,
                       ),
                     ),
                   ),
-                  Text(
-                    'Every 8-10 Mins',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.grey.shade700,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Colors.white12,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Text(
+                      'Every 8-10m',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.accentTealLight,
+                      ),
                     ),
                   ),
                 ],
@@ -177,22 +188,22 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                       isFirst: isFirst,
                       isLast: isLast,
                       isInterchange: stop.isInterchange,
-                      nodeColor: stop.isInterchange ? Colors.amber.shade400 : Colors.white,
-                      nodeBorderColor: stop.isInterchange ? Colors.amber.shade900 : lineColor,
+                      nodeColor: stop.isInterchange ? AppTheme.accentTealPill : Colors.white,
+                      nodeBorderColor: stop.isInterchange ? AppTheme.accentTealDark : lineColor,
                     ),
                     child: Padding(
                       padding: const EdgeInsets.only(left: 56),
                       child: Card(
                         margin: const EdgeInsets.fromLTRB(0, 4, 16, 4),
-                        elevation: 1,
+                        elevation: 0.8,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                           side: stop.isInterchange
-                              ? BorderSide(color: Colors.amber.shade400, width: 1.5)
-                              : BorderSide(color: Colors.grey.shade200),
+                              ? const BorderSide(color: AppTheme.accentTealBorder, width: 1.5)
+                              : const BorderSide(color: AppTheme.borderSubtle),
                         ),
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                           onTap: () => _showStationDetailsSheet(context, stop, lineColor, lineTitle, provider),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -207,23 +218,27 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                                           Flexible(
                                             child: Text(
                                               stop.displayName(gujarati: provider.isGujarati),
-                                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 14,
+                                                color: AppTheme.obsidian,
+                                              ),
                                             ),
                                           ),
                                           if (stop.isInterchange) ...[
                                             const SizedBox(width: 8),
                                             Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                               decoration: BoxDecoration(
-                                                color: Colors.amber.shade100,
-                                                borderRadius: BorderRadius.circular(4),
+                                                color: AppTheme.obsidian,
+                                                borderRadius: BorderRadius.circular(8),
                                               ),
                                               child: Text(
                                                 provider.isGujarati ? 'ઇન્ટરચેન્જ' : 'INTERCHANGE',
-                                                style: TextStyle(
+                                                style: const TextStyle(
                                                   fontSize: 9,
                                                   fontWeight: FontWeight.w800,
-                                                  color: Colors.amber.shade900,
+                                                  color: AppTheme.accentTealLight,
                                                 ),
                                               ),
                                             ),
@@ -358,22 +373,18 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                 if (stop.isInterchange) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.amber.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.amber.shade300),
-                    ),
+                    decoration: AppTheme.softTealCardDecoration(radius: 10),
                     child: Row(
-                      children: [
-                        Icon(Icons.swap_calls_rounded, size: 18, color: Colors.amber.shade900),
-                        const SizedBox(width: 8),
+                      children: const [
+                        Icon(Icons.swap_calls_rounded, size: 18, color: AppTheme.accentTealDark),
+                        SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Major Transit Interchange (Connects Metro, BRTS & AMTS)',
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
-                              color: Colors.amber.shade900,
+                              color: AppTheme.accentTealDark,
                             ),
                           ),
                         ),
@@ -387,10 +398,13 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.cloudSurface,
+                          foregroundColor: AppTheme.obsidian,
+                          elevation: 0,
                           padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         onPressed: () {
                           provider.setFromStop(stop);
@@ -399,7 +413,7 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                             SnackBar(content: Text('Starting Point: ${stop.name}')),
                           );
                         },
-                        icon: const Icon(Icons.trip_origin_rounded, size: 18, color: Colors.amber),
+                        icon: const Icon(Icons.trip_origin_rounded, size: 18, color: AppTheme.accentTeal),
                         label: const Text('SET AS START'),
                       ),
                     ),
@@ -407,10 +421,11 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                     Expanded(
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: lineColor,
+                          backgroundColor: AppTheme.obsidian,
                           foregroundColor: Colors.white,
+                          elevation: 0,
                           padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         onPressed: () {
                           provider.setToStop(stop);

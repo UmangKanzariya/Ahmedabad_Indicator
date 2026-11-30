@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/app_theme.dart';
 import '../../core/app_translations.dart';
 import '../../models/favorite_trip.dart';
 import '../../providers/transit_provider.dart';
@@ -26,7 +27,7 @@ class StarredCommutesBar extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.star_rounded, color: Colors.amber, size: 22),
+                  const Icon(Icons.star_rounded, color: AppTheme.accentTeal, size: 22),
                   const SizedBox(width: 6),
                   Text(
                     AppTranslations.get('starred_commutes'),
@@ -68,11 +69,11 @@ class StarredCommutesBar extends StatelessWidget {
 
   Widget _buildFavoriteCard(
       BuildContext context, TransitProvider provider, FavoriteTrip fav) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: Colors.amber.shade300, width: 1.2),
+    return Container(
+      decoration: AppTheme.bentoCardDecoration(
+        radius: 16,
+        borderColor: AppTheme.accentTealBorder,
+        borderWidth: 1.2,
       ),
       child: InkWell(
         onTap: () async {
@@ -82,7 +83,7 @@ class StarredCommutesBar extends StatelessWidget {
             MaterialPageRoute(builder: (_) => const RouteResultsScreen()),
           );
         },
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
           width: 220,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -99,7 +100,7 @@ class StarredCommutesBar extends StatelessWidget {
                       style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 13,
-                          color: Color(0xFF0F172A)),
+                          color: AppTheme.obsidian),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -123,7 +124,7 @@ class StarredCommutesBar extends StatelessWidget {
                     child: const Padding(
                       padding: EdgeInsets.all(2.0),
                       child: Icon(Icons.close_rounded,
-                          size: 16, color: Colors.grey),
+                          size: 16, color: AppTheme.textMuted),
                     ),
                   ),
                 ],
@@ -133,17 +134,17 @@ class StarredCommutesBar extends StatelessWidget {
                   Expanded(
                     child: Text(
                       '${fav.fromStop.displayName(gujarati: provider.isGujarati)} ➔ ${fav.toStop.displayName(gujarati: provider.isGujarati)}',
-                      style: TextStyle(
+                      style: const TextStyle(
                           fontSize: 11,
-                          color: Colors.grey.shade700,
-                          fontWeight: FontWeight.w500),
+                          color: AppTheme.textSecondary,
+                          fontWeight: FontWeight.w600),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const SizedBox(width: 4),
                   const Icon(Icons.arrow_forward_ios_rounded,
-                      size: 10, color: Colors.amber),
+                      size: 10, color: AppTheme.accentTeal),
                 ],
               ),
             ],

@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../core/app_theme.dart';
 import '../core/constants.dart';
 import '../data/local_database.dart';
 import '../models/route_model.dart';
-import '../widgets/transit_badge.dart';
 import 'route_timetable_screen.dart';
 
 class RouteExplorerScreen extends StatefulWidget {
@@ -204,32 +204,32 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
                               )
                             : null,
                         filled: true,
-                        fillColor: const Color(0xFFF8FAFC),
+                        fillColor: AppTheme.cloudSurface,
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFFF59E0B), width: 1.5),
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppTheme.accentTeal, width: 1.8),
                         ),
                       ),
                     ),
                     const SizedBox(height: 12),
 
-                    // Filter Pills
+                    // Filter Pills (Bold Line Badges Directory style)
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: TransitType.values.map((type) {
                           final isSelected = _selectedType == type;
-                          final activeColor = type == TransitType.all ? const Color(0xFFF59E0B) : type.color;
+                          final activeColor = type == TransitType.all ? AppTheme.obsidian : type.color;
                           final count = _getCountForType(type);
 
                           return Padding(
@@ -244,14 +244,10 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
                               borderRadius: BorderRadius.circular(20),
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 180),
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
                                 decoration: BoxDecoration(
-                                  color: isSelected ? activeColor : const Color(0xFFF8FAFC),
+                                  color: isSelected ? activeColor : AppTheme.cloudSurface,
                                   borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: isSelected ? activeColor : const Color(0xFFE2E8F0),
-                                    width: 1.2,
-                                  ),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -259,19 +255,15 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
                                     Icon(
                                       type.icon,
                                       size: 14,
-                                      color: isSelected
-                                          ? (type == TransitType.all ? const Color(0xFF0F172A) : Colors.white)
-                                          : const Color(0xFF475569),
+                                      color: isSelected ? Colors.white : AppTheme.textSecondary,
                                     ),
                                     const SizedBox(width: 5),
                                     Text(
                                       '${type.displayName} ($count)',
                                       style: TextStyle(
-                                        color: isSelected
-                                            ? (type == TransitType.all ? const Color(0xFF0F172A) : Colors.white)
-                                            : const Color(0xFF475569),
+                                        color: isSelected ? Colors.white : AppTheme.obsidian,
                                         fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                                        fontSize: 11.5,
+                                        fontSize: 12,
                                       ),
                                     ),
                                   ],
@@ -288,13 +280,13 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
 
               // Results Count Bar
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                color: Colors.grey.shade100,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                color: AppTheme.canvasBackground,
                 child: Row(
                   children: [
                     Text(
                       'Showing ${_filteredRoutes.length} of $_allCount routes',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey.shade800),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
                     ),
                     const Spacer(),
                     if (_searchController.text.isNotEmpty || _selectedType != TransitType.all)
@@ -306,12 +298,12 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
                           });
                           _applyFilterImmediate();
                         },
-                        child: Text(
+                        child: const Text(
                           'Reset',
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.red.shade700,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.accentTealDark,
                           ),
                         ),
                       ),
@@ -360,13 +352,11 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
   }
 
   Widget _buildRouteItem(RouteModel route) {
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      elevation: 1,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade200),
-      ),
+    final freq = route.averageFrequencyMins > 0 ? route.averageFrequencyMins : 10;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+      decoration: AppTheme.bentoCardDecoration(radius: 16),
       child: InkWell(
         onTap: () {
           Navigator.push(
@@ -376,104 +366,85 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
             ),
           );
         },
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              // Top Row: Badge + Clean Number + Arrow
-              Row(
-                children: [
-                  TransitBadge(transitType: route.transitType, fontSize: 11),
-                  const SizedBox(width: 8),
-                  Text(
-                    route.displayNumber,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                      color: Color(0xFF0F172A),
-                    ),
+              // Bold Square Colored Route Number Badge (Option C C1 Right Mockup)
+              Container(
+                width: 54,
+                height: 50,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  color: route.transitType.color,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  route.displayNumber,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: route.displayNumber.length > 5 ? 11 : 14,
+                    color: Colors.white,
+                    height: 1.15,
                   ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Colors.blueGrey.shade50,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: Colors.blueGrey.shade200),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${route.origin} ⇄ ${route.destination}',
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.obsidian,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        const Icon(Icons.schedule_rounded, size: 12, color: Colors.blueGrey),
-                        const SizedBox(width: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppTheme.accentTealPill,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            'Every $freq mins',
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.accentTealDark,
+                            ),
+                          ),
+                        ),
                         Text(
-                          'Approx. ~${route.averageFrequencyMins > 0 ? route.averageFrequencyMins : 10}m',
-                          style: TextStyle(
+                          '${route.stopIds.length} stops',
+                          style: const TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.blueGrey.shade800,
+                            color: AppTheme.textSecondary,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.chevron_right_rounded, color: Colors.grey),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 8),
-
-              // Corridor: Origin ➔ Destination
-              Row(
-                children: [
-                  const Icon(Icons.trip_origin_rounded, size: 13, color: Colors.amber),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      route.origin,
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 6),
-                    child: Icon(Icons.arrow_forward_rounded, size: 12, color: Colors.grey),
-                  ),
-                  const Icon(Icons.location_on_rounded, size: 13, color: Colors.redAccent),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      route.destination,
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-
-              // Bottom Details Row: Stop Count + Operational Hours
-              Row(
-                children: [
-                  Icon(Icons.pin_drop_outlined, size: 13, color: Colors.grey.shade600),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${route.stopIds.length} stops',
-                    style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(width: 12),
-                  Icon(Icons.access_time_rounded, size: 13, color: Colors.grey.shade600),
-                  const SizedBox(width: 4),
-                  Text(
-                    route.operatingHours ?? '06:00 AM - 11:00 PM',
-                    style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
-                  ),
-                ],
-              ),
+              const SizedBox(width: 6),
+              const Icon(Icons.chevron_right_rounded, color: AppTheme.textMuted),
             ],
           ),
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_theme.dart';
 import '../core/constants.dart';
 import '../core/app_translations.dart';
 import '../models/trip_plan.dart';
@@ -20,23 +21,10 @@ class RouteCard extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isDirect
-              ? (tripPlan.tag == TripTag.fastest ? Colors.amber.shade300 : const Color(0xFF99F6E4))
-              : const Color(0xFFE2E8F0),
-          width: isDirect ? 1.4 : 1.0,
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x120F172A),
-            blurRadius: 14,
-            offset: Offset(0, 5),
-            spreadRadius: 0,
-          ),
-        ],
+      decoration: AppTheme.bentoCardDecoration(
+        radius: 18,
+        borderColor: isDirect ? AppTheme.accentTealBorder : AppTheme.borderSubtle,
+        borderWidth: isDirect ? 1.3 : 1.0,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
@@ -48,236 +36,261 @@ class RouteCard extends StatelessWidget {
           ),
           child: InkWell(
             onTap: onTap,
-            splashColor: Color.alphaBlend(accentColor.withAlpha(31), Colors.transparent),
-            highlightColor: Color.alphaBlend(accentColor.withAlpha(15), Colors.transparent),
+            splashColor: accentColor.withAlpha(24),
+            highlightColor: accentColor.withAlpha(12),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                        // Top row: Tag & Duration / Fare
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Flexible(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: _getTagBackgroundColor(tripPlan.tag),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(tripPlan.tag.icon, size: 14, color: _getTagTextColor(tripPlan.tag)),
-                                    const SizedBox(width: 4),
-                                    Flexible(
-                                      child: Text(
-                                        _getTagLabel(tripPlan.tag),
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: _getTagTextColor(tripPlan.tag),
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                        maxLines: 1,
-                                      ),
-                                    ),
-                                  ],
+                  // Top row: Tag Pill + Obsidian Duration Pill + Emerald Fare Pill
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: _getTagBackgroundColor(tripPlan.tag),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(tripPlan.tag.icon,
+                                  size: 13, color: _getTagTextColor(tripPlan.tag)),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  _getTagLabel(tripPlan.tag),
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: _getTagTextColor(tripPlan.tag),
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
                                 ),
                               ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppTheme.obsidian,
+                              borderRadius: BorderRadius.circular(10),
                             ),
-                            Row(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFEFF6FF), // Blue 50
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: const Color(0xFFBFDBFE)),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Icons.schedule_rounded, size: 14, color: Color(0xFF1D4ED8)),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        '~${tripPlan.totalMinutes} ${AppTranslations.get('min')}',
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w800,
-                                          color: Color(0xFF1D4ED8),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFECFDF5), // Emerald 50
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: const Color(0xFFA7F3D0)),
-                                  ),
-                                  child: Text(
-                                    AppTranslations.isGujarati
-                                        ? '₹${tripPlan.totalFare.toStringAsFixed(0)} (અંદાજિત)'
-                                        : '₹${tripPlan.totalFare.toStringAsFixed(0)} (Est.)',
-                                    style: TextStyle(
-                                      fontSize: AppTranslations.isGujarati ? 11.5 : 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF047857),
-                                    ),
+                                const Icon(Icons.schedule_rounded,
+                                    size: 12, color: AppTheme.accentTealLight),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '~${tripPlan.totalMinutes} ${AppTranslations.get('min')}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
                                   ),
                                 ),
                               ],
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-
-                        // Legs breakdown (e.g. Bus 1D ➔ Metro Blue)
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            for (int i = 0; i < tripPlan.legs.length; i++) ...[
-                              _buildLegBadge(
-                                tripPlan.legs[i],
-                                isDirect: isDirect,
-                                isFinalLeg: i == tripPlan.legs.length - 1,
-                              ),
-                              if (i < tripPlan.legs.length - 1)
-                                Icon(Icons.arrow_forward_rounded, size: 16, color: Colors.grey.shade400),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-
-                        const Divider(height: 1),
-                        const SizedBox(height: 10),
-
-                        // Bottom info: Origin -> Destination, Total Stops & Transfer
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    isDirect ? Icons.check_circle_rounded : Icons.alt_route_rounded,
-                                    size: 14,
-                                    color: isDirect ? Colors.teal.shade700 : Colors.deepOrange.shade700,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Expanded(
-                                    child: Text(
-                                      isDirect
-                                          ? '${AppTranslations.get('direct_route')} • ${tripPlan.totalStopsCount} ${AppTranslations.get('stops')}'
-                                          : (tripPlan.legs.length == 2
-                                              ? '${AppTranslations.get('transfer_via')} ${tripPlan.legs[0].toStop.displayName(gujarati: AppTranslations.isGujarati)}'
-                                              : (tripPlan.legs.length == 3
-                                                  ? '${AppTranslations.get('transfer_via')} ${tripPlan.legs[0].toStop.displayName(gujarati: AppTranslations.isGujarati)} & ${tripPlan.legs[1].toStop.displayName(gujarati: AppTranslations.isGujarati)} • 3 ${AppTranslations.get('buses')}'
-                                                  : '${tripPlan.legs.length - 1} ${AppTranslations.get('transfers')} • ${tripPlan.totalStopsCount} ${AppTranslations.get('stops')}')),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: isDirect ? Colors.teal.shade800 : Colors.deepOrange.shade800,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppTheme.emeraldSuccessBg,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppTheme.emeraldSuccessBorder),
+                            ),
+                            child: Text(
+                              AppTranslations.isGujarati
+                                  ? '₹${tripPlan.totalFare.toStringAsFixed(0)} (અંદાજિત)'
+                                  : '₹${tripPlan.totalFare.toStringAsFixed(0)}',
+                              style: TextStyle(
+                                fontSize: AppTranslations.isGujarati ? 11 : 12,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.emeraldSuccessText,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).primaryColor.withAlpha(20),
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    AppTranslations.get('details'),
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: Theme.of(context).primaryColor,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Icon(Icons.arrow_forward_ios_rounded, size: 10, color: Theme.of(context).primaryColor),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ),
+                  const SizedBox(height: 12),
+
+                  // Legs breakdown (e.g. AMTS 501 -> Metro Blue)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      for (int i = 0; i < tripPlan.legs.length; i++) ...[
+                        _buildLegBadge(
+                          tripPlan.legs[i],
+                          isDirect: isDirect,
+                          isFinalLeg: i == tripPlan.legs.length - 1,
+                        ),
+                        if (i < tripPlan.legs.length - 1)
+                          const Icon(Icons.arrow_forward_rounded,
+                              size: 16, color: AppTheme.textMuted),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  const Divider(height: 1, color: AppTheme.cloudSurface),
+                  const SizedBox(height: 10),
+
+                  // Bottom info: Route Type + Details Action Pill
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Icon(
+                              isDirect
+                                  ? Icons.check_circle_rounded
+                                  : Icons.alt_route_rounded,
+                              size: 14,
+                              color: isDirect
+                                  ? AppTheme.accentTeal
+                                  : AppTheme.textSecondary,
+                            ),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Text(
+                                isDirect
+                                    ? '${AppTranslations.get('direct_route')} • ${tripPlan.totalStopsCount} ${AppTranslations.get('stops')}'
+                                    : (tripPlan.legs.length == 2
+                                        ? '${AppTranslations.get('transfer_via')} ${tripPlan.legs[0].toStop.displayName(gujarati: AppTranslations.isGujarati)}'
+                                        : (tripPlan.legs.length == 3
+                                            ? '${AppTranslations.get('transfer_via')} ${tripPlan.legs[0].toStop.displayName(gujarati: AppTranslations.isGujarati)} & ${tripPlan.legs[1].toStop.displayName(gujarati: AppTranslations.isGujarati)} • 3 ${AppTranslations.get('buses')}'
+                                            : '${tripPlan.legs.length - 1} ${AppTranslations.get('transfers')} • ${tripPlan.totalStopsCount} ${AppTranslations.get('stops')}')),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDirect
+                                      ? AppTheme.accentTealDark
+                                      : AppTheme.textSecondary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: AppTheme.cloudSurface,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              AppTranslations.get('details'),
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.obsidian,
+                              ),
+                            ),
+                            const SizedBox(width: 3),
+                            const Icon(Icons.arrow_forward_ios_rounded,
+                                size: 10, color: AppTheme.obsidian),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-          );
+          ),
+        ),
+      ),
+    );
   }
 
   Color _getAccentBarColor(TripPlan plan) {
-    if (plan.tag == TripTag.fastest) return Colors.amber.shade600;
-    if (plan.isDirect) return Colors.teal.shade600;
-    if (plan.tag == TripTag.recommended) return Colors.purple.shade600;
-    if (plan.tag == TripTag.cheapest) return Colors.green.shade600;
-    return Colors.blueGrey.shade400;
+    if (plan.isDirect || plan.tag == TripTag.fastest) return AppTheme.accentTeal;
+    if (plan.tag == TripTag.cheapest) return AppTheme.amtsColor;
+    return AppTheme.textSecondary;
   }
 
-  Widget _buildLegBadge(TripLeg leg, {required bool isDirect, required bool isFinalLeg}) {
+  Widget _buildLegBadge(TripLeg leg,
+      {required bool isDirect, required bool isFinalLeg}) {
     final actionWord = (!isDirect && !isFinalLeg)
         ? AppTranslations.get('alight_at')
         : AppTranslations.get('towards');
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: Color.alphaBlend(leg.transitType.color.withAlpha(20), Colors.white),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Color.alphaBlend(leg.transitType.color.withAlpha(77), Colors.white)),
+        color: AppTheme.canvasBackground,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.borderSubtle),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(leg.transitType.icon, size: 16, color: leg.transitType.color),
-          const SizedBox(width: 6),
-          Text(
-            leg.displayNumber,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
               color: leg.transitType.color,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(leg.transitType.icon, size: 12, color: Colors.white),
+                const SizedBox(width: 4),
+                Text(
+                  leg.displayNumber,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
               '➔ $actionWord ${leg.toStop.displayName(gujarati: AppTranslations.isGujarati)}',
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: Colors.grey.shade800,
+                color: AppTheme.obsidian,
               ),
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 5),
           Text(
             '(${leg.totalStopsCount} ${AppTranslations.get('stops')})',
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.grey.shade600,
+            style: const TextStyle(
+              fontSize: 10.5,
+              color: AppTheme.textSecondary,
             ),
           ),
         ],
@@ -303,30 +316,26 @@ class RouteCard extends StatelessWidget {
   Color _getTagBackgroundColor(TripTag tag) {
     switch (tag) {
       case TripTag.fastest:
-        return Colors.amber.shade100;
       case TripTag.direct:
-        return Colors.blue.shade100;
+        return AppTheme.accentTealPill;
       case TripTag.cheapest:
-        return Colors.green.shade100;
+        return AppTheme.emeraldSuccessBg;
       case TripTag.recommended:
-        return Colors.purple.shade100;
       case TripTag.connecting:
-        return Colors.blueGrey.shade100;
+        return AppTheme.cloudSurface;
     }
   }
 
   Color _getTagTextColor(TripTag tag) {
     switch (tag) {
       case TripTag.fastest:
-        return Colors.amber.shade900;
       case TripTag.direct:
-        return Colors.blue.shade900;
+        return AppTheme.accentTealDark;
       case TripTag.cheapest:
-        return Colors.green.shade900;
+        return AppTheme.emeraldSuccessText;
       case TripTag.recommended:
-        return Colors.purple.shade900;
       case TripTag.connecting:
-        return Colors.blueGrey.shade900;
+        return AppTheme.obsidian;
     }
   }
 }

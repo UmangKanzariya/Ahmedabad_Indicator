@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/app_theme.dart';
 import '../core/constants.dart';
 import '../core/app_translations.dart';
 import '../models/trip_plan.dart';
@@ -170,7 +171,7 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
             IconButton(
               icon: Icon(
                 provider.isCurrentFavorite(from, to) ? Icons.star_rounded : Icons.star_border_rounded,
-                color: provider.isCurrentFavorite(from, to) ? Colors.amber : const Color(0xFF64748B),
+                color: provider.isCurrentFavorite(from, to) ? AppTheme.accentTeal : AppTheme.textSecondary,
                 size: 24,
               ),
               tooltip: 'Save to Starred Commutes',
@@ -336,12 +337,11 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
                     const SizedBox(width: 8),
                     Container(
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        color: AppTheme.cloudSurface,
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.swap_vert_rounded, color: Color(0xFF0284C7)),
+                        icon: const Icon(Icons.swap_vert_rounded, color: AppTheme.obsidian),
                         tooltip: 'Swap Origin and Destination',
                         onPressed: () async {
                           setState(() => _isSuggestionDismissed = false);
@@ -507,21 +507,21 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F172A) : Colors.grey.shade100,
+          color: isSelected ? AppTheme.obsidian : AppTheme.cloudSurface,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 14, color: isSelected ? Colors.amber : Colors.amber.shade900),
+              Icon(icon, size: 14, color: isSelected ? AppTheme.accentTealLight : AppTheme.accentTeal),
               const SizedBox(width: 4),
             ],
             Text(
               title,
               style: TextStyle(
-                color: isSelected ? Colors.white : Colors.black87,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? Colors.white : AppTheme.obsidian,
+                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                 fontSize: 13,
               ),
             ),
@@ -530,15 +530,15 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(
-                  color: isSelected ? Colors.white24 : Colors.grey.shade300,
+                  color: isSelected ? Colors.white24 : Colors.white,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   badge,
                   style: TextStyle(
-                    color: isSelected ? Colors.white : Colors.black87,
+                    color: isSelected ? Colors.white : AppTheme.obsidian,
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),

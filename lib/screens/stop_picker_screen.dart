@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../core/app_theme.dart';
 import '../core/constants.dart';
 import '../core/app_translations.dart';
 import '../data/local_database.dart';
@@ -32,7 +33,6 @@ class _StopPickerScreenState extends State<StopPickerScreen> {
     super.initState();
     _selectedType = widget.initialType;
     _searchController.addListener(_onControllerChanged);
-    // Load immediately in 0ms!
     _stops = LocalDatabase.instance.getAllStopsImmediate(transitType: _selectedType);
   }
 
@@ -81,37 +81,45 @@ class _StopPickerScreenState extends State<StopPickerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.canvasBackground,
       appBar: AppBar(
         title: Text(widget.title),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(60),
+          preferredSize: const Size.fromHeight(62),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Container(
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                color: AppTheme.cloudSurface,
+                borderRadius: BorderRadius.circular(24),
               ),
               child: TextField(
                 controller: _searchController,
                 autofocus: true,
+                style: const TextStyle(
+                  color: AppTheme.obsidian,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14.5,
+                ),
                 onChanged: _onSearchChanged,
                 decoration: InputDecoration(
                   hintText: AppTranslations.get('search_stops_hint'),
-                  hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
-                  prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF64748B)),
+                  hintStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 13.5),
+                  prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.textSecondary),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 20, color: Color(0xFF64748B)),
+                          icon: const Icon(Icons.clear_rounded, size: 20, color: AppTheme.textSecondary),
                           onPressed: () {
                             _searchController.clear();
                             _loadStops();
                           },
                         )
                       : null,
+                  filled: false,
                   contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
                 ),
               ),
             ),
@@ -121,124 +129,186 @@ class _StopPickerScreenState extends State<StopPickerScreen> {
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         behavior: HitTestBehavior.opaque,
-        child: Column(
-          children: [
-            // Filter Chips
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                children: [
-                  _buildFilterChip(TransitType.all, AppTranslations.get('all_transit')),
-                  const SizedBox(width: 8),
-                  _buildFilterChip(TransitType.metro, AppTranslations.get('metro')),
-                  const SizedBox(width: 8),
-                  _buildFilterChip(TransitType.brts, AppTranslations.get('brts')),
-                  const SizedBox(width: 8),
-                  _buildFilterChip(TransitType.amts, AppTranslations.get('amts')),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 820),
+            child: Column(
+              children: [
+                // Horizontal Pill Filter Bar
+                Container(
+                  width: double.infinity,
+                  color: Colors.white,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                    child: Row(
+                      children: [
+                        _buildFilterChip(TransitType.all, AppTranslations.get('all_transit')),
+                        const SizedBox(width: 8),
+                        _buildFilterChip(TransitType.metro, AppTranslations.get('metro')),
+                        const SizedBox(width: 8),
+                        _buildFilterChip(TransitType.brts, AppTranslations.get('brts')),
+                        const SizedBox(width: 8),
+                        _buildFilterChip(TransitType.amts, AppTranslations.get('amts')),
+                      ],
+                    ),
+                  ),
+                ),
+                const Divider(height: 1, color: AppTheme.borderSubtle),
 
-            // Stops List
-            Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _stops.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.location_off_rounded, size: 48, color: Colors.grey.shade400),
-                              const SizedBox(height: 12),
-                              Text(
-                                'No stops found matching "${_searchController.text}"',
-                                style: TextStyle(color: Colors.grey.shade600, fontSize: 15),
-                              ),
-                            ],
-                          ),
+                // Fast Spotlight Edge-Strip Directory List
+                Expanded(
+                  child: _isLoading
+                      ? const Center(
+                          child: CircularProgressIndicator(color: AppTheme.accentTeal),
                         )
-                      : ListView.separated(
-                          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                          itemCount: _stops.length,
-                          separatorBuilder: (_, __) => const Divider(height: 1, indent: 64),
-                        itemBuilder: (context, index) {
-                          final stop = _stops[index];
-                          final isGu = AppTranslations.isGujarati;
-                          return ListTile(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                            leading: CircleAvatar(
-                              backgroundColor: Color.alphaBlend(stop.transitType.color.withAlpha(31), Colors.white),
-                              child: Icon(stop.transitType.icon, color: stop.transitType.color, size: 20),
-                            ),
-                            title: Text(
-                              stop.displayName(gujarati: isGu),
-                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-                            ),
-                            subtitle: stop.secondaryName(gujarati: isGu) != null
-                                ? Text(
-                                    stop.secondaryName(gujarati: isGu)!,
-                                    style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-                                  )
-                                : null,
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (stop.isInterchange)
-                                  Container(
-                                    margin: const EdgeInsets.only(right: 6),
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: Colors.amber.shade100,
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      'HUB',
-                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.amber.shade900),
-                                    ),
+                      : _stops.isEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.location_off_rounded,
+                                      size: 48, color: AppTheme.textMuted),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    'No stops found matching "${_searchController.text}"',
+                                    style: const TextStyle(
+                                        color: AppTheme.textSecondary, fontSize: 15),
                                   ),
-                                TransitBadge(transitType: stop.transitType, fontSize: 10),
-                              ],
+                                ],
+                              ),
+                            )
+                          : Container(
+                              color: Colors.white,
+                              child: ListView.separated(
+                                keyboardDismissBehavior:
+                                    ScrollViewKeyboardDismissBehavior.onDrag,
+                                itemCount: _stops.length,
+                                separatorBuilder: (_, __) => const Divider(
+                                  height: 1,
+                                  indent: 20,
+                                  endIndent: 16,
+                                  color: AppTheme.cloudSurface,
+                                ),
+                                itemBuilder: (context, index) {
+                                  final stop = _stops[index];
+                                  final isGu = AppTranslations.isGujarati;
+                                  final secondary = stop.secondaryName(gujarati: isGu);
+                                  final modeColor = stop.transitType.color;
+
+                                  return InkWell(
+                                    onTap: () => Navigator.of(context).pop(stop),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 16, vertical: 11),
+                                      child: Row(
+                                        children: [
+                                          // Clean vertical 4px mode color bar
+                                          Container(
+                                            width: 4,
+                                            height: secondary != null || stop.isInterchange
+                                                ? 38
+                                                : 24,
+                                            decoration: BoxDecoration(
+                                              color: modeColor,
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  stop.displayName(gujarati: isGu),
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 15,
+                                                    color: AppTheme.obsidian,
+                                                  ),
+                                                ),
+                                                if (secondary != null) ...[
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    secondary,
+                                                    style: const TextStyle(
+                                                      color: AppTheme.textSecondary,
+                                                      fontSize: 12.5,
+                                                    ),
+                                                  ),
+                                                ],
+                                                if (stop.isInterchange) ...[
+                                                  const SizedBox(height: 4),
+                                                  Container(
+                                                    padding: const EdgeInsets.symmetric(
+                                                        horizontal: 7, vertical: 2),
+                                                    decoration: BoxDecoration(
+                                                      color: AppTheme.accentTeal,
+                                                      borderRadius:
+                                                          BorderRadius.circular(10),
+                                                    ),
+                                                    child: Text(
+                                                      isGu
+                                                          ? 'ઇન્ટરચેન્જ હબ'
+                                                          : 'Interchange Station',
+                                                      style: const TextStyle(
+                                                        fontSize: 9.5,
+                                                        fontWeight: FontWeight.w800,
+                                                        color: Colors.white,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          TransitBadge(
+                                              transitType: stop.transitType, fontSize: 10),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
                             ),
-                            onTap: () {
-                              Navigator.of(context).pop(stop);
-                            },
-                          );
-                        },
-                      ),
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
+        ),
       ),
     );
   }
 
   Widget _buildFilterChip(TransitType type, String label) {
     final isSelected = _selectedType == type;
-    return ChoiceChip(
-      label: Text(label),
-      selected: isSelected,
-      selectedColor: type == TransitType.all ? const Color(0xFFF59E0B) : type.color,
-      backgroundColor: const Color(0xFFF8FAFC),
-      side: BorderSide(
-        color: isSelected ? Colors.transparent : const Color(0xFFE2E8F0),
-      ),
-      labelStyle: TextStyle(
-        color: isSelected
-            ? (type == TransitType.all ? const Color(0xFF0F172A) : Colors.white)
-            : const Color(0xFF475569),
-        fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-        fontSize: 13,
-      ),
-      onSelected: (selected) {
-        if (selected) {
-          setState(() {
-            _selectedType = type;
-          });
+    final activeBg = type == TransitType.all ? AppTheme.obsidian : type.color;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () {
+        if (!isSelected) {
+          setState(() => _selectedType = type);
           _loadStops();
         }
       },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: isSelected ? activeBg : AppTheme.cloudSurface,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? Colors.white : AppTheme.obsidian,
+            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+            fontSize: 12.5,
+          ),
+        ),
+      ),
     );
   }
 }

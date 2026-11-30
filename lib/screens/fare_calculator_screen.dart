@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/app_theme.dart';
 import '../core/constants.dart';
 import '../core/fare_config.dart';
 import '../providers/transit_provider.dart';
@@ -37,100 +38,125 @@ class FareCalculatorScreen extends StatelessWidget {
     final title = isGu ? scheme.titleGu : scheme.titleEn;
     final subtitle = isGu ? scheme.subtitleGu : scheme.subtitleEn;
     final notes = isGu ? scheme.notesGu : scheme.notesEn;
+    final modeColor = scheme.type.color;
 
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.grey.shade200),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: Color.alphaBlend(scheme.type.color.withAlpha(31), Colors.white),
-                  child: Icon(scheme.type.icon, color: scheme.type.color, size: 20),
+    return Container(
+      decoration: AppTheme.bentoCardDecoration(radius: 20),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: modeColor,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-                      ),
-                      Text(
-                        subtitle,
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            const Divider(height: 1),
-            const SizedBox(height: 12),
-            Table(
-              columnWidths: const {
-                0: FlexColumnWidth(2),
-                1: FlexColumnWidth(1),
-              },
-              children: scheme.tiers.map((tier) {
-                final label = isGu ? tier.labelGu : tier.labelEn;
-                return TableRow(
+                child: Icon(scheme.type.icon, color: Colors.white, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Text(
-                        label,
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                        color: AppTheme.obsidian,
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Text(
-                        '₹${tier.fare.toStringAsFixed(2)}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.green.shade800,
-                        ),
-                        textAlign: TextAlign.right,
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textSecondary,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(10),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Clean Zebra-Striped Fare Tiers with Bold Pill Badges
+          ...List.generate(scheme.tiers.length, (idx) {
+            final tier = scheme.tiers[idx];
+            final label = isGu ? tier.labelGu : tier.labelEn;
+            final isEven = idx % 2 == 0;
+
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
               decoration: BoxDecoration(
-                color: Colors.grey.shade50,
+                color: isEven ? AppTheme.canvasBackground : Colors.white,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.grey.shade200),
               ),
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Icon(Icons.info_outline_rounded, size: 16, color: Colors.grey.shade700),
-                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      notes,
-                      style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700),
+                      label,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.obsidian,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: scheme.type == TransitType.metro
+                          ? AppTheme.obsidian
+                          : AppTheme.softTint(modeColor, alpha: 30),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      '₹${tier.fare.toStringAsFixed(0)}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: scheme.type == TransitType.metro
+                            ? Colors.white
+                            : modeColor,
+                      ),
                     ),
                   ),
                 ],
               ),
+            );
+          }),
+
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(11),
+            decoration: AppTheme.softTealCardDecoration(radius: 12),
+            child: Row(
+              children: [
+                const Icon(Icons.info_outline_rounded,
+                    size: 16, color: AppTheme.accentTealDark),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    notes,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.accentTealDark,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

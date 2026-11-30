@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/app_theme.dart';
 import '../../core/constants.dart';
 import '../../core/app_translations.dart';
 import '../../providers/transit_provider.dart';
@@ -89,29 +90,18 @@ class RecentSearchesSection extends StatelessWidget {
             final to = search['to']!;
             return Container(
               margin: const EdgeInsets.only(bottom: 8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x080F172A),
-                    blurRadius: 8,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
+              decoration: AppTheme.bentoCardDecoration(radius: 16),
               child: ListTile(
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
                 leading: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF), // Blue 50
+                    color: AppTheme.accentTealSurface,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child:
-                      const Icon(Icons.history_rounded, color: Color(0xFF1D4ED8), size: 18),
+                  child: const Icon(Icons.history_rounded,
+                      color: AppTheme.accentTealDark, size: 18),
                 ),
                 title: Text(
                   '${from.displayName(gujarati: provider.isGujarati)}  ➔  ${to.displayName(gujarati: provider.isGujarati)}',

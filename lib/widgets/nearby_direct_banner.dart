@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_theme.dart';
 import '../core/app_translations.dart';
 import '../models/nearby_direct_suggestion.dart';
 
@@ -22,87 +23,61 @@ class NearbyDirectBanner extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 820),
         child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFFFFFBEB), // Soft warm amber tint
-                Color(0xFFF0FDF4), // Fresh emerald tint
-              ],
-            ),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFFDE68A), width: 1.2),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0A0F172A),
-                blurRadius: 12,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
+          margin: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+          decoration: AppTheme.softTealCardDecoration(radius: 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Header Row: Tip Badge + Walking Distance Chip + Dismiss Button
+              // Top Row: Walking Chip + SMART PRO TIP Badge + Dismiss
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 10, 4),
+                padding: const EdgeInsets.fromLTRB(14, 12, 8, 6),
                 child: Row(
                   children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.directions_walk_rounded,
+                            size: 14, color: AppTheme.accentTealDark),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${suggestion.distanceMeters}m • ~${suggestion.walkingMinutes} ${AppTranslations.get('min')}',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.obsidian,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF3C7),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFFCD34D)),
+                        color: AppTheme.accentTealPill,
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.lightbulb_rounded, size: 13, color: Color(0xFFD97706)),
+                          const Icon(Icons.lightbulb_rounded,
+                              size: 12, color: AppTheme.accentTealDark),
                           const SizedBox(width: 4),
                           Text(
                             AppTranslations.get('nearby_direct_tip'),
                             style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: 9.5,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFFB45309),
-                              letterSpacing: 0.4,
+                              color: AppTheme.accentTealDark,
+                              letterSpacing: 0.3,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const Spacer(),
-                    // Walking distance chip
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.directions_walk_rounded, size: 13, color: Color(0xFF059669)),
-                          const SizedBox(width: 3),
-                          Text(
-                            '${suggestion.distanceMeters}m • ~${suggestion.walkingMinutes} ${AppTranslations.get('min')}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    // Dismiss Button
+                    const SizedBox(width: 2),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF94A3B8)),
+                      icon: const Icon(Icons.close_rounded,
+                          size: 18, color: AppTheme.textSecondary),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                       splashRadius: 14,
@@ -113,7 +88,7 @@ class NearbyDirectBanner extends StatelessWidget {
                 ),
               ),
 
-              // Middle Row: Stop Name + Direct Bus badges
+              // Middle: Nearby Stop Name + Direct Bus Pills + Time Saved
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Column(
@@ -122,23 +97,24 @@ class NearbyDirectBanner extends StatelessWidget {
                     Text(
                       AppTranslations.get('direct_bus_available'),
                       style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF64748B),
-                        fontWeight: FontWeight.w500,
+                        fontSize: 11.5,
+                        color: AppTheme.accentTealDark,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Row(
                       children: [
-                        const Icon(Icons.location_on_rounded, size: 16, color: Color(0xFF10B981)),
+                        const Icon(Icons.location_on_rounded,
+                            size: 16, color: AppTheme.accentTeal),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
                             suggestion.nearbyStop.displayName(gujarati: isGujarati),
                             style: const TextStyle(
-                              fontSize: 15,
+                              fontSize: 15.5,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF0F172A),
+                              color: AppTheme.obsidian,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -147,7 +123,6 @@ class NearbyDirectBanner extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    // Route Number Badges + Time Saved Chip
                     Wrap(
                       spacing: 6,
                       runSpacing: 4,
@@ -155,41 +130,43 @@ class NearbyDirectBanner extends StatelessWidget {
                       children: [
                         ...suggestion.directRouteNumbers.take(4).map(
                               (busNum) => Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 9, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: const Color(0xFFF59E0B), width: 1.2),
+                                  color: AppTheme.amtsColor,
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
                                   busNum,
                                   style: const TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFFB45309),
+                                    color: Colors.white,
                                   ),
                                 ),
                               ),
                             ),
                         if (suggestion.estimatedMinutesSaved > 0)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFECFDF5),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFA7F3D0)),
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: AppTheme.accentTealBorder),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.bolt_rounded, size: 12, color: Color(0xFF059669)),
+                                const Icon(Icons.bolt_rounded,
+                                    size: 12, color: AppTheme.accentTeal),
                                 const SizedBox(width: 2),
                                 Text(
                                   '${AppTranslations.get('save_approx')}${suggestion.estimatedMinutesSaved} ${AppTranslations.get('min')}',
                                   style: const TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF059669),
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.accentTealDark,
                                   ),
                                 ),
                               ],
@@ -201,29 +178,30 @@ class NearbyDirectBanner extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 10),
+              const SizedBox(height: 11),
 
-              // Bottom 1-Tap Switch Action Button
+              // Bottom Full-Width Obsidian Pill Action Button
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
                 child: SizedBox(
                   width: double.infinity,
-                  height: 38,
+                  height: 40,
                   child: ElevatedButton(
                     onPressed: onSwitch,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFF59E0B),
-                      foregroundColor: const Color(0xFF0F172A),
+                      backgroundColor: AppTheme.obsidian,
+                      foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(20),
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.swap_calls_rounded, size: 16, color: Color(0xFF0F172A)),
+                        const Icon(Icons.bolt_rounded,
+                            size: 16, color: AppTheme.accentTealLight),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
@@ -231,14 +209,15 @@ class NearbyDirectBanner extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF0F172A),
+                              color: Colors.white,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFF0F172A)),
+                        const Icon(Icons.arrow_forward_rounded,
+                            size: 14, color: Colors.white),
                       ],
                     ),
                   ),

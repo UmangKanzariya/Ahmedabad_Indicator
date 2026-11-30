@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/app_theme.dart';
 import '../core/constants.dart';
 import '../core/app_translations.dart';
 import '../providers/transit_provider.dart';
@@ -58,13 +59,13 @@ class _HomeScreenState extends State<HomeScreen> {
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
-                color: Colors.amber.shade500,
-                borderRadius: BorderRadius.circular(8),
+                color: AppTheme.obsidian,
+                borderRadius: BorderRadius.circular(11),
               ),
               child: const Icon(Icons.directions_subway_rounded,
-                  color: Colors.black87, size: 20),
+                  color: AppTheme.accentTealLight, size: 20),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -107,14 +108,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: isGujarati
-                      ? const Color(0xFFF59E0B)
-                      : const Color(0xFFF1F5F9),
+                      ? AppTheme.accentTeal
+                      : AppTheme.cloudSurface,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: isGujarati
-                        ? const Color(0xFFD97706)
-                        : const Color(0xFFE2E8F0),
-                    width: 1.2,
+                        ? AppTheme.accentTeal
+                        : AppTheme.borderSubtle,
+                    width: 1.0,
                   ),
                 ),
                 child: Row(
@@ -123,8 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icon(
                       Icons.translate_rounded,
                       size: 14,
-                      color:
-                          isGujarati ? const Color(0xFF0F172A) : const Color(0xFF475569),
+                      color: isGujarati ? Colors.white : AppTheme.textSecondary,
                     ),
                     const SizedBox(width: 5),
                     Text(
@@ -132,8 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
-                        color:
-                            isGujarati ? const Color(0xFF0F172A) : const Color(0xFF334155),
+                        color: isGujarati ? Colors.white : AppTheme.obsidian,
                       ),
                     ),
                   ],
@@ -226,22 +225,21 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color: AppTheme.cloudSurface,
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: const Color(0xFFE2E8F0)),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.bolt_rounded, size: 13, color: Color(0xFFF59E0B)),
+                                  const Icon(Icons.bolt_rounded, size: 13, color: AppTheme.accentTeal),
                                   const SizedBox(width: 3),
                                   Text(
                                     isGujarati ? '$formattedStops સ્ટોપ' : '$formattedStops Stops',
                                     style: const TextStyle(
-                                      color: Color(0xFF334155),
-                                      fontSize: 10.5,
+                                      color: AppTheme.obsidian,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
@@ -252,14 +250,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
 
-                      // 2-Way Tab Switcher: Plan Trip vs By Bus Number
+                      // 2-Way Tab Switcher: Plan Trip vs By Bus Number (Obsidian Pill Style)
                       Container(
                         margin: const EdgeInsets.only(bottom: 14),
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          color: AppTheme.cloudSurface,
+                          borderRadius: BorderRadius.circular(24),
                         ),
                         child: Row(
                           children: [
@@ -267,19 +264,19 @@ class _HomeScreenState extends State<HomeScreen> {
                             Expanded(
                               child: InkWell(
                                 onTap: () => setState(() => _selectedMode = 0),
-                                borderRadius: BorderRadius.circular(10),
-                                child: Container(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 9),
+                                borderRadius: BorderRadius.circular(20),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
                                   decoration: BoxDecoration(
                                     color: _selectedMode == 0
-                                        ? const Color(0xFFF59E0B)
+                                        ? AppTheme.obsidian
                                         : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(20),
                                     boxShadow: _selectedMode == 0
                                         ? const [
                                             BoxShadow(
-                                              color: Color(0x26F59E0B),
+                                              color: Color(0x220F172A),
                                               blurRadius: 6,
                                               offset: Offset(0, 2),
                                             ),
@@ -293,8 +290,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                         Icons.alt_route_rounded,
                                         size: 16,
                                         color: _selectedMode == 0
-                                            ? const Color(0xFF0F172A)
-                                            : const Color(0xFF64748B),
+                                            ? Colors.white
+                                            : AppTheme.textSecondary,
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
@@ -303,8 +300,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                           fontWeight: FontWeight.w800,
                                           fontSize: 12.5,
                                           color: _selectedMode == 0
-                                              ? const Color(0xFF0F172A)
-                                              : const Color(0xFF64748B),
+                                              ? Colors.white
+                                              : AppTheme.textSecondary,
                                         ),
                                       ),
                                     ],
@@ -317,19 +314,19 @@ class _HomeScreenState extends State<HomeScreen> {
                             Expanded(
                               child: InkWell(
                                 onTap: () => setState(() => _selectedMode = 1),
-                                borderRadius: BorderRadius.circular(10),
-                                child: Container(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 9),
+                                borderRadius: BorderRadius.circular(20),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
                                   decoration: BoxDecoration(
                                     color: _selectedMode == 1
-                                        ? const Color(0xFFF59E0B)
+                                        ? AppTheme.obsidian
                                         : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(20),
                                     boxShadow: _selectedMode == 1
                                         ? const [
                                             BoxShadow(
-                                              color: Color(0x26F59E0B),
+                                              color: Color(0x220F172A),
                                               blurRadius: 6,
                                               offset: Offset(0, 2),
                                             ),
@@ -343,8 +340,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                         Icons.departure_board_rounded,
                                         size: 16,
                                         color: _selectedMode == 1
-                                            ? const Color(0xFF0F172A)
-                                            : const Color(0xFF64748B),
+                                            ? Colors.white
+                                            : AppTheme.textSecondary,
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
@@ -353,8 +350,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                           fontWeight: FontWeight.w800,
                                           fontSize: 12.5,
                                           color: _selectedMode == 1
-                                              ? const Color(0xFF0F172A)
-                                              : const Color(0xFF64748B),
+                                              ? Colors.white
+                                              : AppTheme.textSecondary,
                                         ),
                                       ),
                                     ],

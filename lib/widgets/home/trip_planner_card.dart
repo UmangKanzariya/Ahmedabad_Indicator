@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/app_theme.dart';
 import '../../core/constants.dart';
 import '../../core/app_translations.dart';
 import '../../models/stop_model.dart';
@@ -53,7 +54,7 @@ class TripPlannerCard extends StatelessWidget {
             children: TransitType.values.map((type) {
               final isSelected = provider.selectedTransitType == type;
               final activeColor =
-                  type == TransitType.all ? const Color(0xFFF59E0B) : type.color;
+                  type == TransitType.all ? AppTheme.accentTeal : type.color;
 
               return Padding(
                 padding: const EdgeInsets.only(right: 8),
@@ -65,17 +66,17 @@ class TripPlannerCard extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
                     decoration: BoxDecoration(
-                      color: isSelected ? activeColor : const Color(0xFFF8FAFC),
+                      color: isSelected ? activeColor : AppTheme.cloudSurface,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: isSelected ? activeColor : const Color(0xFFE2E8F0),
+                        color: isSelected ? activeColor : Colors.transparent,
                         width: 1.2,
                       ),
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: activeColor.withAlpha(50),
-                                blurRadius: 6,
+                                color: activeColor.withAlpha(45),
+                                blurRadius: 8,
                                 offset: const Offset(0, 2),
                               ),
                             ]
@@ -88,20 +89,16 @@ class TripPlannerCard extends StatelessWidget {
                           type.icon,
                           size: 15,
                           color: isSelected
-                              ? (type == TransitType.all
-                                  ? const Color(0xFF0F172A)
-                                  : Colors.white)
-                              : const Color(0xFF475569),
+                              ? Colors.white
+                              : AppTheme.textSecondary,
                         ),
                         const SizedBox(width: 5),
                         Text(
                           _getTransitTypeLabel(type),
                           style: TextStyle(
                             color: isSelected
-                                ? (type == TransitType.all
-                                    ? const Color(0xFF0F172A)
-                                    : Colors.white)
-                                : const Color(0xFF475569),
+                                ? Colors.white
+                                : AppTheme.obsidian,
                             fontWeight: isSelected
                                 ? FontWeight.w800
                                 : FontWeight.w600,
@@ -183,22 +180,22 @@ class TripPlannerCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7), // Amber 100
+                  color: AppTheme.accentTealSurface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFFDE68A)),
+                  border: Border.all(color: AppTheme.accentTealBorder),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(Icons.my_location_rounded,
-                        size: 14, color: Color(0xFFB45309)),
+                        size: 14, color: AppTheme.accentTealDark),
                     const SizedBox(width: 4),
                     Text(
                       AppTranslations.get('near_me'),
                       style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFFB45309),
+                        color: AppTheme.accentTealDark,
                       ),
                     ),
                   ],
@@ -373,18 +370,11 @@ class TripPlannerCard extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppTheme.cloudSurface,
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x1F0F172A),
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
+                        border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
                       ),
-                      child: const Icon(Icons.swap_vert_rounded, size: 22, color: Color(0xFF0284C7)),
+                      child: const Icon(Icons.swap_vert_rounded, size: 21, color: AppTheme.obsidian),
                     ),
                   ),
                 ),
@@ -394,19 +384,17 @@ class TripPlannerCard extends StatelessWidget {
         ),
         const SizedBox(height: 14),
 
-        // 4. Search Action Button with Rich Amber Gradient & Glow
+        // 4. Primary Action Pill Button (Deep Obsidian CTA with Mobility Teal Highlight)
         Container(
           width: double.infinity,
           height: 52,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFBBF24), Color(0xFFF59E0B)],
-            ),
+            borderRadius: BorderRadius.circular(26),
+            color: AppTheme.obsidian,
             boxShadow: const [
               BoxShadow(
-                color: Color(0x4DF59E0B),
-                blurRadius: 16,
+                color: Color(0x2E0F172A),
+                blurRadius: 14,
                 offset: Offset(0, 6),
               ),
             ],
@@ -414,10 +402,10 @@ class TripPlannerCard extends StatelessWidget {
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.transparent,
-              foregroundColor: Colors.black87,
+              foregroundColor: Colors.white,
               shadowColor: Colors.transparent,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
+                  borderRadius: BorderRadius.circular(26)),
               elevation: 0,
             ),
             onPressed: () async {
@@ -456,15 +444,15 @@ class TripPlannerCard extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.bolt_rounded, size: 22),
-                const SizedBox(width: 8),
                 Text(
                   AppTranslations.get('show_routes_button'),
                   style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 13.5,
-                      letterSpacing: 0.5),
+                      letterSpacing: 0.4),
                 ),
+                const SizedBox(width: 8),
+                const Icon(Icons.bolt_rounded, size: 20, color: AppTheme.accentTealLight),
               ],
             ),
           ),
