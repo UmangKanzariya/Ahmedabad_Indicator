@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "min_app_build": 1,
+  "label": "Nov 2026",
+  "label_gu": "નવેમ્બર ૨૦૨૬",
+  "last_updated": "2026-11-20",
+  "data_url": "https://raw.githubusercontent.com/UmangKanzariya/Ahmedabad_Indicator/main/ota/transit_data.json.gz"
+}

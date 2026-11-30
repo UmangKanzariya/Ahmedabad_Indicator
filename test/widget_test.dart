@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:ahmedabad_indicator/main.dart';
+import 'package:ahmedabad_indicator/providers/transit_provider.dart';
+import 'package:ahmedabad_indicator/services/ota_sync_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -18,9 +20,13 @@ void main() {
     expect(find.text('Ahmedabad Indicator'), findsOneWidget);
   });
 
-  testWidgets('About dialog shows active data version and OTA update check action',
+  testWidgets('About dialog shows active data version and offline update check fallback',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const AhmedabadIndicatorApp());
+    final offlineProvider = TransitProvider(
+      otaService: OtaSyncService(manifestUrl: ''),
+    )..initialize();
+
+    await tester.pumpWidget(AhmedabadIndicatorApp(provider: offlineProvider));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.info_outline_rounded));

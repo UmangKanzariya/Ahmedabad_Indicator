@@ -22,9 +22,10 @@ class OtaConfig {
   /// `min_app_build` will not break older installed APKs.
   static const int currentAppBuild = 1;
 
-  /// Hosted `version.json` URL (e.g., Cloudflare R2 / CDN).
-  /// Leave empty `''` until your CDN URL is hosted so offline/local launches make zero failed requests.
-  static const String otaManifestUrl = '';
+  /// Hosted `version.json` URL (GitHub Raw / CDN / Cloudflare R2).
+  /// When new stops or routes are pushed to `ota/` in the repo, apps sync automatically.
+  static const String otaManifestUrl =
+      'https://raw.githubusercontent.com/UmangKanzariya/Ahmedabad_Indicator/main/ota/version.json';
 
   /// Cooldown between automatic background manifest checks to protect CDN bandwidth at 1M+ scale.
   static const Duration checkInterval = Duration(hours: 12);
