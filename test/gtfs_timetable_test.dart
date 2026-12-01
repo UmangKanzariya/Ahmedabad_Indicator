@@ -101,6 +101,7 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: RouteTimetableScreen(route: route124)));
       await tester.pumpAndSettle();
 
+      expect(find.text('BUS NEARBY'), findsNothing);
       expect(find.text('4 trips/day'), findsOneWidget);
       expect(find.text('Scheduled Departures (from Engg. College)'), findsOneWidget);
       await tester.tap(find.text('Full Day Slots'));

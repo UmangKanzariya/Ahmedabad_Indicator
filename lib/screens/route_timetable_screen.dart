@@ -672,7 +672,6 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                     _buildStopsSliverList(
                       route: route,
                       stops: _isReversed ? snapshot.data!.reversed.toList() : snapshot.data!,
-                      isOperating: isOperating,
                       primaryColor: primaryColor,
                       provider: provider,
                     ),
@@ -688,16 +687,9 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
   Widget _buildStopsSliverList({
     required RouteModel route,
     required List<StopModel> stops,
-    required bool isOperating,
     required Color primaryColor,
     required TransitProvider? provider,
   }) {
-    final now = DateTime.now();
-    final freq = route.averageFrequencyMins > 0 ? route.averageFrequencyMins : 10;
-    final approachingStopIndex = isOperating && stops.length > 2
-        ? (((now.minute * 60 + now.second) % (freq * 60)) / (freq * 60) * (stops.length - 2)).floor() + 1
-        : -1;
-
     return SliverPadding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       sliver: SliverList(
@@ -751,31 +743,6 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                             ),
                           ),
                         ),
-                        if (index == approachingStopIndex && isOperating)
-                          Container(
-                            margin: const EdgeInsets.only(right: 6),
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppTheme.softTint(AppTheme.metroColor, alpha: 24),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: AppTheme.softTint(AppTheme.metroColor, alpha: 80)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: const [
-                                Icon(Icons.directions_bus_rounded, size: 10, color: AppTheme.metroColor),
-                                SizedBox(width: 3),
-                                Text(
-                                  'BUS NEARBY',
-                                  style: TextStyle(
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppTheme.metroColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                         if (stop.isInterchange)
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
