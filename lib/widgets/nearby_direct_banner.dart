@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../core/app_translations.dart';
 import '../models/nearby_direct_suggestion.dart';
+import '../utils/map_launcher.dart';
 
 class NearbyDirectBanner extends StatelessWidget {
   final NearbyDirectSuggestion suggestion;
@@ -33,21 +34,39 @@ class NearbyDirectBanner extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(14, 12, 8, 6),
                 child: Row(
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.directions_walk_rounded,
-                            size: 14, color: AppTheme.accentTealDark),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${suggestion.distanceMeters}m • ~${suggestion.walkingMinutes} ${AppTranslations.get('min')}',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.obsidian,
-                          ),
+                    InkWell(
+                      onTap: () => MapLauncher.openWalkingDirections(
+                        context,
+                        destination: suggestion.nearbyStop,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppTheme.accentTealBorder),
                         ),
-                      ],
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.directions_walk_rounded,
+                                size: 13, color: AppTheme.accentTealDark),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${suggestion.distanceMeters}m • ~${suggestion.walkingMinutes} ${AppTranslations.get('min')}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.obsidian,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            const Icon(Icons.map_outlined,
+                                size: 12, color: AppTheme.accentTealDark),
+                          ],
+                        ),
+                      ),
                     ),
                     const Spacer(),
                     Container(

@@ -106,6 +106,16 @@ class AppTranslations {
     'save_approx': 'Save ~',
     'mins_saved': 'mins saved',
     'available_buses': 'Available Direct Buses:',
+    'stay_at_stop': 'Wait at same stop',
+    'alight_and_walk_title': 'Walk to next stop',
+    'get_off_label': 'Get off',
+    'walk_to_label': 'Board at',
+    'walk_path_btn': 'Walk Path (A ➔ B)',
+    'from_my_gps_btn': 'From My GPS',
+    'walk_in_maps_btn': 'Walk in Maps',
+    'min_wait': 'min wait',
+    'nearby_hub_walk': 'Nearby hub transfer',
+    'map_open_error': 'Could not open Google Maps',
   };
 
   static const Map<String, String> _gu = {
@@ -199,5 +209,15 @@ class AppTranslations {
     'save_approx': 'આશરે બચશે ~',
     'mins_saved': 'મિનિટ બચશે',
     'available_buses': 'ઉપલબ્ધ સીધી બસો:',
+    'stay_at_stop': 'આ જ સ્ટોપ પર રાહ જુઓ',
+    'alight_and_walk_title': 'આગળના સ્ટોપ સુધી ચાલો',
+    'get_off_label': 'ઉતરો',
+    'walk_to_label': 'ચડો',
+    'walk_path_btn': 'ચાલવાનો રસ્તો (A ➔ B)',
+    'from_my_gps_btn': 'મારા GPS થી',
+    'walk_in_maps_btn': 'નકશામાં રસ્તો',
+    'min_wait': 'મિનિટ રાહ',
+    'nearby_hub_walk': 'નજીકના હબ પર બદલાવ',
+    'map_open_error': 'Google Maps ખોલી શકાયું નથી',
   };
 }

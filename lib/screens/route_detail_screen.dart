@@ -7,6 +7,7 @@ import '../models/trip_plan.dart';
 import '../models/stop_model.dart';
 import '../providers/transit_provider.dart';
 import '../utils/display_utils.dart' as utils;
+import '../utils/map_launcher.dart';
 import '../widgets/transit_badge.dart';
 
 class RouteDetailScreen extends StatefulWidget {
@@ -217,8 +218,9 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                         _buildLegSection(leg: plan.legs[i], legIndex: i, isGujarati: isGu),
                         if (i < plan.legs.length - 1)
                           _buildTransferDivider(
-                            interchangeStop: plan.legs[i].toStop,
-                            nextTransitType: plan.legs[i + 1].transitType,
+                            fromStop: plan.legs[i].toStop,
+                            toStop: plan.legs[i + 1].fromStop,
+                            nextLeg: plan.legs[i + 1],
                             isGujarati: isGu,
                           ),
                       ],
@@ -354,6 +356,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                   actionText: isGujarati ? '${leg.routeNumber} બોર્ડ કરો' : 'Board ${leg.routeNumber}',
                   color: leg.transitType.color,
                   isGujarati: isGujarati,
+                  showWalkMapButton: legIndex == 0,
                 ),
 
                 // Intermediate Stops Dropdown
@@ -446,6 +449,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
     required String actionText,
     required Color color,
     required bool isGujarati,
+    bool showWalkMapButton = false,
   }) {
     final stopName = stop.displayName(gujarati: isGujarati);
 
@@ -492,6 +496,43 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
             ],
           ),
         ),
+        if (showWalkMapButton) ...[
+          const SizedBox(width: 8),
+          InkWell(
+            onTap: () => MapLauncher.openWalkingDirections(
+              context,
+              destination: stop,
+            ),
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppTheme.accentTealSurface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppTheme.accentTealBorder),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.directions_walk_rounded,
+                    size: 14,
+                    color: AppTheme.accentTealDark,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    AppTranslations.get('walk_in_maps_btn'),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.accentTealDark,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -536,66 +577,293 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
   }
 
   Widget _buildTransferDivider({
-    required StopModel interchangeStop,
-    required TransitType nextTransitType,
+    required StopModel fromStop,
+    required StopModel toStop,
+    required TripLeg nextLeg,
     required bool isGujarati,
   }) {
-    final interchangeName = interchangeStop.displayName(gujarati: isGujarati);
+    final guidance = TransferGuidance.compute(
+      alightStop: fromStop,
+      boardStop: toStop,
+    );
+    final fromName = fromStop.displayName(gujarati: isGujarati);
+    final toName = toStop.displayName(gujarati: isGujarati);
+    final nextVehicle = '${nextLeg.transitType.badgeText} ${nextLeg.displayNumber}';
+
+    if (guidance.isSameStop) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Center(
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 560),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+            decoration: AppTheme.bentoCardDecoration(
+              radius: 16,
+              borderColor: AppTheme.borderSubtle,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: const BoxDecoration(
+                    color: AppTheme.cloudSurface,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.schedule_rounded,
+                    color: AppTheme.obsidian,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        isGujarati ? '$fromName પર જ રોકાવો' : 'Stay at $fromName',
+                        style: const TextStyle(
+                          color: AppTheme.obsidian,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13.5,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        isGujarati
+                            ? '${AppTranslations.get('stay_at_stop')} • $nextVehicle માટે ~${guidance.waitMinutes} ${AppTranslations.get('min_wait')}'
+                            : '${AppTranslations.get('stay_at_stop')} • ~${guidance.waitMinutes} ${AppTranslations.get('min_wait')} for $nextVehicle',
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: () => MapLauncher.openWalkingDirections(
+                    context,
+                    destination: toStop,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppTheme.cloudSurface,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.pin_drop_outlined,
+                      size: 18,
+                      color: AppTheme.obsidian,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final String distanceTimingLabel;
+    if (guidance.distanceMeters != null && guidance.walkingMinutes != null) {
+      distanceTimingLabel = isGujarati
+          ? '~${guidance.distanceMeters}m (${guidance.walkingMinutes} ${AppTranslations.get('min')} ચાલવાનું) + ~${guidance.waitMinutes} ${AppTranslations.get('min_wait')}'
+          : '~${guidance.distanceMeters}m (${guidance.walkingMinutes} ${AppTranslations.get('min')} walk) + ~${guidance.waitMinutes} ${AppTranslations.get('min_wait')}';
+    } else {
+      distanceTimingLabel = isGujarati
+          ? '${AppTranslations.get('nearby_hub_walk')} • $nextVehicle માટે ~${guidance.waitMinutes} મિનિટ ચાલવાનું/રાહ'
+          : '${AppTranslations.get('nearby_hub_walk')} • ~${guidance.waitMinutes} min walk/wait for $nextVehicle';
+    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Center(
         child: Container(
-          constraints: const BoxConstraints(maxWidth: 540),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          constraints: const BoxConstraints(maxWidth: 560),
+          padding: const EdgeInsets.all(14),
           decoration: AppTheme.softTealCardDecoration(radius: 16),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  color: AppTheme.accentTealPill,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.directions_walk_rounded,
-                    color: AppTheme.accentTealDark, size: 20),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: const BoxDecoration(
+                      color: AppTheme.accentTealPill,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.directions_walk_rounded,
+                      color: AppTheme.accentTealDark,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppTranslations.get('alight_and_walk_title'),
+                          style: const TextStyle(
+                            color: AppTheme.obsidian,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          distanceTimingLabel,
+                          style: const TextStyle(
+                            color: AppTheme.accentTealDark,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 14),
-              Expanded(
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.accentTealBorder),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      isGujarati
-                          ? '$interchangeName પર બદલો'
-                          : 'Transfer at $interchangeName',
-                      style: const TextStyle(
-                        color: AppTheme.obsidian,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13.5,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    _buildStopStepLine(
+                      dotColor: AppTheme.destRed,
+                      prefix: AppTranslations.get('get_off_label'),
+                      stopText: '$fromName (${fromStop.transitType.badgeText})',
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      isGujarati
-                          ? '${nextTransitType.badgeText} માં બદલો (~૫ મિનિટ ચાલવાનું/રાહ)'
-                          : 'Switch to ${nextTransitType.displayName} (~5 min walk/wait)',
-                      style: const TextStyle(
-                        color: AppTheme.accentTealDark,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
+                    const SizedBox(height: 5),
+                    _buildStopStepLine(
+                      dotColor: AppTheme.accentTeal,
+                      prefix: AppTranslations.get('walk_to_label'),
+                      stopText: '$toName (${toStop.transitType.badgeText})',
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      icon: const Icon(
+                        Icons.map_rounded,
+                        size: 15,
+                        color: AppTheme.accentTealLight,
+                      ),
+                      label: Text(
+                        AppTranslations.get('walk_path_btn'),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.obsidian,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        minimumSize: const Size(0, 36),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      onPressed: () => MapLauncher.openWalkingDirections(
+                        context,
+                        origin: fromStop,
+                        destination: toStop,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    icon: const Icon(
+                      Icons.my_location_rounded,
+                      size: 14,
+                      color: AppTheme.accentTealDark,
+                    ),
+                    label: Text(
+                      AppTranslations.get('from_my_gps_btn'),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.accentTealDark,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: AppTheme.accentTealBorder),
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                      minimumSize: const Size(0, 36),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                    onPressed: () => MapLauncher.openWalkingDirections(
+                      context,
+                      destination: toStop,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildStopStepLine({
+    required Color dotColor,
+    required String prefix,
+    required String stopText,
+  }) {
+    return Row(
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 7),
+        Text(
+          '$prefix: ',
+          style: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: AppTheme.textSecondary,
+          ),
+        ),
+        Expanded(
+          child: Text(
+            stopText,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: AppTheme.obsidian,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 }

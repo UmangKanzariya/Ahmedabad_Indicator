@@ -9,6 +9,7 @@ import '../models/stop_model.dart';
 import '../models/nearby_stop_item.dart';
 import '../providers/transit_provider.dart';
 import '../services/user_location.dart';
+import '../utils/map_launcher.dart';
 import 'transit_badge.dart';
 
 class NearMeSheet extends StatefulWidget {
@@ -450,28 +451,39 @@ class _NearMeSheetState extends State<NearMeSheet> {
                 ),
               ),
               const SizedBox(width: 6),
-              // Mint-Teal Distance & Walk Pill
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppTheme.accentTealPill,
-                  borderRadius: BorderRadius.circular(12),
+              // Mint-Teal Distance & Walk Pill (Tap for Google Maps walking directions)
+              InkWell(
+                onTap: () => MapLauncher.openWalkingDirections(
+                  context,
+                  destination: stop,
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.directions_walk_rounded,
-                        size: 13, color: AppTheme.accentTealDark),
-                    const SizedBox(width: 3),
-                    Text(
-                      '${item.formattedDistance} • ${item.walkingMinutes}m',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.accentTealDark,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppTheme.accentTealPill,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.accentTealBorder),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.directions_walk_rounded,
+                          size: 13, color: AppTheme.accentTealDark),
+                      const SizedBox(width: 3),
+                      Text(
+                        '${item.formattedDistance} • ${item.walkingMinutes}m',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.accentTealDark,
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 4),
+                      const Icon(Icons.map_outlined,
+                          size: 12, color: AppTheme.accentTealDark),
+                    ],
+                  ),
                 ),
               ),
             ],
