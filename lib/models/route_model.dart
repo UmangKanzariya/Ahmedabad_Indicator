@@ -11,6 +11,8 @@ class RouteModel {
   final List<String> stopIds; // Ordered list of stop IDs
   final int averageFrequencyMins;
   final String? operatingHours;
+  final List<String> departuresForward; // Exact "HH:MM" times (origin -> destination)
+  final List<String> departuresReturn; // Exact "HH:MM" times (destination -> origin)
 
   // Precomputed search and display fields (0ms regex-free matching!)
   final String? _precomputedDisplayNumber;
@@ -27,6 +29,8 @@ class RouteModel {
     required this.stopIds,
     this.averageFrequencyMins = 10,
     this.operatingHours,
+    this.departuresForward = const [],
+    this.departuresReturn = const [],
     String? displayNumber,
     String? displayAlphaNum,
     String? routeNumberAlphaNum,
@@ -59,6 +63,21 @@ class RouteModel {
   /// (Crucial when numbers like AMTS 103 or 109 appear with multiple variants)
   String get variantLabel => '$displayNumber ➔ $destination';
 
+  bool get hasExplicitSchedule =>
+      departuresForward.isNotEmpty || departuresReturn.isNotEmpty;
+
+  int get totalDailyScheduledTrips =>
+      departuresForward.length + departuresReturn.length;
+
+  List<String> departuresForDirection({required bool reversed}) =>
+      reversed ? departuresReturn : departuresForward;
+
+  static List<String> _parseCsv(dynamic raw) {
+    final text = raw?.toString() ?? '';
+    if (text.isEmpty) return const [];
+    return text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+  }
+
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -70,6 +89,8 @@ class RouteModel {
       'stop_ids_csv': stopIds.join(','),
       'average_frequency_mins': averageFrequencyMins,
       'operating_hours': operatingHours,
+      'departures_forward_csv': departuresForward.join(','),
+      'departures_return_csv': departuresReturn.join(','),
     };
   }
 
@@ -88,13 +109,11 @@ class RouteModel {
       transitType: type,
       origin: map['origin'] as String,
       destination: map['destination'] as String,
-      stopIds: (map['stop_ids_csv'] as String? ?? '')
-          .split(',')
-          .map((s) => s.trim())
-          .where((s) => s.isNotEmpty)
-          .toList(),
+      stopIds: _parseCsv(map['stop_ids_csv']),
       averageFrequencyMins: map['average_frequency_mins'] as int? ?? 10,
       operatingHours: map['operating_hours'] as String?,
+      departuresForward: _parseCsv(map['departures_forward_csv']),
+      departuresReturn: _parseCsv(map['departures_return_csv']),
       displayNumber: disp,
       displayAlphaNum: _cleanAlphaNum(disp),
       routeNumberAlphaNum: _cleanAlphaNum(routeNum),

@@ -212,9 +212,16 @@ class LocalDatabase {
 
     return await openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: _createDB,
       onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 3) {
+          for (final col in ['departures_forward_csv', 'departures_return_csv']) {
+            try {
+              await db.execute('ALTER TABLE routes ADD COLUMN $col TEXT');
+            } catch (_) {}
+          }
+        }
         await _seedData(db);
       },
       onOpen: (db) async {
@@ -255,7 +262,9 @@ class LocalDatabase {
         destination TEXT NOT NULL,
         stop_ids_csv TEXT NOT NULL,
         average_frequency_mins INTEGER DEFAULT 10,
-        operating_hours TEXT
+        operating_hours TEXT,
+        departures_forward_csv TEXT,
+        departures_return_csv TEXT
       )
     ''');
 

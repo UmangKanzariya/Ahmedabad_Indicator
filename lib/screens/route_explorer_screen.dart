@@ -352,7 +352,16 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
   }
 
   Widget _buildRouteItem(RouteModel route) {
-    final freq = route.averageFrequencyMins > 0 ? route.averageFrequencyMins : 10;
+    final bool isSparse =
+        route.averageFrequencyMins <= 0 && route.hasExplicitSchedule;
+    final String cadenceLabel;
+    if (isSparse) {
+      cadenceLabel = '${route.totalDailyScheduledTrips} trips/day';
+    } else if (route.averageFrequencyMins > 0) {
+      cadenceLabel = 'Every ${route.averageFrequencyMins} mins';
+    } else {
+      cadenceLabel = 'Scheduled';
+    }
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
@@ -422,7 +431,7 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            'Every $freq mins',
+                            cadenceLabel,
                             style: const TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,

@@ -77,4 +77,56 @@ class TimetableSlotsHelper {
       eveningSlots: evening,
     );
   }
+
+  /// Builds real departure slots directly from official `"HH:MM"` strings (e.g. from GTFS `stop_times.txt`).
+  static TimetableSlotsResult fromExplicitDepartures(
+    List<String> hhmmDepartures, {
+    DateTime? now,
+    int maxUpcoming = 6,
+  }) {
+    if (hhmmDepartures.isEmpty) {
+      return const TimetableSlotsResult(
+        upcomingSlots: [],
+        morningSlots: [],
+        afternoonSlots: [],
+        eveningSlots: [],
+      );
+    }
+
+    final ref = now ?? DateTime.now();
+    final upcoming = <String>[];
+    final morning = <String>[];
+    final afternoon = <String>[];
+    final evening = <String>[];
+
+    for (final raw in hhmmDepartures) {
+      final parts = raw.split(':');
+      if (parts.length != 2) continue;
+      final h = int.tryParse(parts[0].trim());
+      final m = int.tryParse(parts[1].trim());
+      if (h == null || m == null || h < 0 || h > 23 || m < 0 || m > 59) continue;
+
+      final dt = DateTime(ref.year, ref.month, ref.day, h, m);
+      final label = formatTime(dt);
+
+      if (!dt.isBefore(ref) && upcoming.length < maxUpcoming) {
+        upcoming.add(label);
+      }
+
+      if (h < 12) {
+        morning.add(label);
+      } else if (h < 17) {
+        afternoon.add(label);
+      } else {
+        evening.add(label);
+      }
+    }
+
+    return TimetableSlotsResult(
+      upcomingSlots: upcoming,
+      morningSlots: morning,
+      afternoonSlots: afternoon,
+      eveningSlots: evening,
+    );
+  }
 }

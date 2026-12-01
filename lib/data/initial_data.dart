@@ -186,8 +186,8 @@ class InitialData {
       transitType: TransitType.metro,
       origin: 'Thaltej Gam',
       destination: 'Vastral Gam',
-      averageFrequencyMins: 8,
-      operatingHours: '06:20 AM - 10:00 PM',
+      averageFrequencyMins: 10,
+      operatingHours: '06:20 AM - 10:05 PM',
       stopIds: [
         'm_thaltej_gam', 'm_thaltej', 'm_doordarshan', 'm_gurukul',
         'm_gu_univ', 'm_commerce_six', 'm_stadium', 'm_old_high_court',
@@ -203,8 +203,8 @@ class InitialData {
       transitType: TransitType.metro,
       origin: 'APMC Vasna',
       destination: 'Motera Stadium',
-      averageFrequencyMins: 8,
-      operatingHours: '06:20 AM - 10:00 PM',
+      averageFrequencyMins: 10,
+      operatingHours: '06:20 AM - 10:09 PM',
       stopIds: [
         'm_apmc', 'm_jivraj_park', 'm_rajiv_nagar', 'm_shreyas',
         'm_paldi', 'm_gandhigram', 'm_old_high_court', 'm_usmanpura',
@@ -219,8 +219,8 @@ class InitialData {
       transitType: TransitType.metro,
       origin: 'Motera Stadium',
       destination: 'Mahatma Mandir',
-      averageFrequencyMins: 10,
-      operatingHours: '06:30 AM - 09:30 PM',
+      averageFrequencyMins: 45,
+      operatingHours: '07:26 AM - 07:22 PM',
       stopIds: [
         'm_motera', 'm_koteshwar', 'm_vishwakarma', 'm_tapovan',
         'm_narmada_canal', 'm_koba_circle', 'm_juna_koba', 'm_koba_gam',
@@ -236,8 +236,8 @@ class InitialData {
       transitType: TransitType.metro,
       origin: 'GNLU',
       destination: 'GIFT City',
-      averageFrequencyMins: 12,
-      operatingHours: '06:30 AM - 09:30 PM',
+      averageFrequencyMins: 45,
+      operatingHours: '07:43 AM - 07:30 PM',
       stopIds: [
         'm_gnlu', 'm_pdpu', 'm_gift_city'
       ],

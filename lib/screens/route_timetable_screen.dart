@@ -68,20 +68,76 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
     return [hour, minute];
   }
 
-  // Calculate service operation status and timings
+  // Calculate service operation status and timings from real GTFS departures when present
   Map<String, dynamic> _calculateSchedule() {
     final now = DateTime.now();
-    final freq = widget.route.averageFrequencyMins > 0 ? widget.route.averageFrequencyMins : 10;
+    final route = widget.route;
+    final explicitDeps = route.departuresForDirection(reversed: _isReversed);
+    final reverseDeps = route.departuresForDirection(reversed: !_isReversed);
+    final bool hasGtfsRoute = route.hasExplicitSchedule;
+    final bool missingOnlyThisDirection =
+        hasGtfsRoute && explicitDeps.isEmpty && reverseDeps.isNotEmpty;
 
-    // Default operation hours
-    int startHour = widget.route.transitType == TransitType.metro ? 6 : 6;
-    int startMinute = widget.route.transitType == TransitType.metro ? 20 : 0;
-    int endHour = widget.route.transitType == TransitType.metro ? 22 : 23;
+    final int freq = route.averageFrequencyMins;
+
+    if (explicitDeps.isNotEmpty) {
+      final slotsResult = TimetableSlotsHelper.fromExplicitDepartures(
+        explicitDeps,
+        now: now,
+      );
+      final firstParts = explicitDeps.first.split(':');
+      final lastParts = explicitDeps.last.split(':');
+      final todayStart = DateTime(
+        now.year,
+        now.month,
+        now.day,
+        int.tryParse(firstParts[0]) ?? 6,
+        int.tryParse(firstParts[1]) ?? 0,
+      );
+      final todayEnd = DateTime(
+        now.year,
+        now.month,
+        now.day,
+        int.tryParse(lastParts[0]) ?? 22,
+        int.tryParse(lastParts[1]) ?? 0,
+      );
+
+      final isOperating = !now.isBefore(todayStart) && !now.isAfter(todayEnd);
+      final isPeak = isOperating && TransitSpeedConfig.isPeakHour(now);
+
+      String statusText;
+      if (now.isBefore(todayStart)) {
+        statusText = 'Starts ${TimetableSlotsHelper.formatTime(todayStart)}';
+      } else if (now.isAfter(todayEnd)) {
+        statusText = 'Service Closed Today';
+      } else {
+        statusText = isPeak ? 'Active Service • Peak Hours' : 'Active Service • Normal Hours';
+      }
+
+      return {
+        'status': statusText,
+        'isOperating': isOperating,
+        'isPeak': isPeak,
+        'firstService': TimetableSlotsHelper.formatTime(todayStart),
+        'lastService': TimetableSlotsHelper.formatTime(todayEnd),
+        'frequency': freq,
+        'slots': slotsResult,
+        'isRealGtfs': true,
+        'directionTripsCount': explicitDeps.length,
+        'reverseTripsCount': reverseDeps.length,
+        'missingOnlyThisDirection': false,
+      };
+    }
+
+    // Fallback: Metro lines or routes missing explicit departures in selected direction
+    final int estFreq = freq > 0 ? freq : 10;
+    int startHour = route.transitType == TransitType.metro ? 6 : 6;
+    int startMinute = route.transitType == TransitType.metro ? 20 : 0;
+    int endHour = route.transitType == TransitType.metro ? 22 : 23;
     int endMinute = 0;
 
-    // Dynamically parse operating hours from dataset if available
-    if (widget.route.operatingHours != null && widget.route.operatingHours!.isNotEmpty) {
-      final parsed = _parseOperatingHours(widget.route.operatingHours!);
+    if (route.operatingHours != null && route.operatingHours!.isNotEmpty) {
+      final parsed = _parseOperatingHours(route.operatingHours!);
       if (parsed != null) {
         startHour = parsed['startHour']!;
         startMinute = parsed['startMinute']!;
@@ -97,7 +153,9 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
     final isPeak = isOperating && TransitSpeedConfig.isPeakHour(now);
 
     String statusText;
-    if (now.isBefore(todayStart)) {
+    if (missingOnlyThisDirection) {
+      statusText = 'One-Way GTFS Schedule';
+    } else if (now.isBefore(todayStart)) {
       statusText = 'Starts ~${TimetableSlotsHelper.formatTime(todayStart)}';
     } else if (now.isAfter(todayEnd)) {
       statusText = 'Service Closed Today';
@@ -105,14 +163,21 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
       statusText = isPeak ? 'Active Service • Peak Hours' : 'Active Service • Normal Hours';
     }
 
-    final slotsResult = TimetableSlotsHelper.compute(
-      startHour: startHour,
-      startMinute: startMinute,
-      endHour: endHour,
-      endMinute: endMinute,
-      frequencyMins: freq,
-      now: now,
-    );
+    final slotsResult = missingOnlyThisDirection
+        ? const TimetableSlotsResult(
+            upcomingSlots: [],
+            morningSlots: [],
+            afternoonSlots: [],
+            eveningSlots: [],
+          )
+        : TimetableSlotsHelper.compute(
+            startHour: startHour,
+            startMinute: startMinute,
+            endHour: endHour,
+            endMinute: endMinute,
+            frequencyMins: estFreq,
+            now: now,
+          );
 
     return {
       'status': statusText,
@@ -120,8 +185,12 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
       'isPeak': isPeak,
       'firstService': TimetableSlotsHelper.formatTime(todayStart),
       'lastService': TimetableSlotsHelper.formatTime(todayEnd),
-      'frequency': freq,
+      'frequency': estFreq,
       'slots': slotsResult,
+      'isRealGtfs': false,
+      'directionTripsCount': 0,
+      'reverseTripsCount': reverseDeps.length,
+      'missingOnlyThisDirection': missingOnlyThisDirection,
     };
   }
 
@@ -140,6 +209,30 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
     final lastService = schedule['lastService'] as String? ?? '10:30 PM';
     final freq = schedule['frequency'] as int? ?? 10;
     final slotsResult = schedule['slots'] as TimetableSlotsResult;
+    final isRealGtfs = schedule['isRealGtfs'] as bool? ?? false;
+    final dirTripsCount = schedule['directionTripsCount'] as int? ?? 0;
+    final reverseTripsCount = schedule['reverseTripsCount'] as int? ?? 0;
+    final missingOnlyThisDirection =
+        schedule['missingOnlyThisDirection'] as bool? ?? false;
+
+    final String rightCadenceBadge;
+    if (isRealGtfs) {
+      if (freq > 0) {
+        rightCadenceBadge = isGu
+            ? 'દર ~$freq મિનિટે ($dirTripsCount ટ્રિપ)'
+            : '~$freq min gap ($dirTripsCount trips)';
+      } else {
+        rightCadenceBadge = isGu
+            ? 'દિવસની $dirTripsCount ટ્રિપ'
+            : '$dirTripsCount trips/day';
+      }
+    } else if (missingOnlyThisDirection) {
+      rightCadenceBadge = isGu ? 'રિટર્ન દિશામાં $reverseTripsCount ટ્રિપ' : '$reverseTripsCount return trips';
+    } else if (route.transitType == TransitType.metro && freq >= 30) {
+      rightCadenceBadge = isGu ? 'અંદાજે ~૩૦-૬૦ મિનિટ' : 'Est. ~30-60+ min';
+    } else {
+      rightCadenceBadge = isGu ? 'અંદાજે દર ~$freq મિનિટે' : 'Est. every ~$freq mins';
+    }
 
     final primaryColor = route.transitType.color;
 
@@ -320,9 +413,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                         ),
                         const Spacer(),
                         Text(
-                          isGu
-                              ? 'અંદાજે દર ~$freq મિનિટે'
-                              : 'Approx. every ~$freq mins',
+                          rightCadenceBadge,
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey.shade700),
                         ),
                       ],
@@ -379,9 +470,17 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            isGu
-                                ? '* અંદાજિત સમયપત્રક. ચોક્કસ સમય માટે સત્તાવાર AMTS/Janmarg/GMRC બોર્ડ પર ચકાસો.'
-                                : '* Estimated schedule. Check official AMTS / Janmarg / Metro terminal boards for exact timings.',
+                            isRealGtfs
+                                ? (isGu
+                                    ? '* સત્તાવાર GTFS સમયપત્રક (પ્રથમ સ્ટોપ પરથી ઉપડવાનો સમય). ટ્રાફિક મુજબ ફેરફાર શક્ય છે.'
+                                    : '* Official GTFS scheduled departures from origin stop. Road traffic may affect arrival.')
+                                : (route.transitType == TransitType.metro
+                                    ? (isGu
+                                        ? '* GMRC મેટ્રો (તા. 18/05/2026) અંદાજિત અંતરાલ. ચોક્કસ સમય માટે GMRC સ્ટેશન ચાર્ટ જુઓ.'
+                                        : '* Based on GMRC Metro intervals (w.e.f. May 2026). Check GMRC station chart for exact train times.')
+                                    : (isGu
+                                        ? '* અંદાજિત સમયપત્રક. ચોક્કસ સમય માટે સત્તાવાર બોર્ડ પર ચકાસો.'
+                                        : '* Estimated schedule. Check official transit boards for exact timings.')),
                             style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: AppTheme.textSecondary),
                           ),
                         ],
@@ -393,7 +492,11 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            '${AppTranslations.get('next_departures')} (${AppTranslations.get('est_slots_note')})',
+                            isRealGtfs
+                                ? (isGu
+                                    ? 'સત્તાવાર સમય (${_isReversed ? route.destination : route.origin} થી)'
+                                    : 'Scheduled Departures (from ${_isReversed ? route.destination : route.origin})')
+                                : '${AppTranslations.get('next_departures')} (${AppTranslations.get('est_slots_note')})',
                             style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w800,
@@ -424,7 +527,33 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    if (slotsResult.upcomingSlots.isNotEmpty)
+                    if (missingOnlyThisDirection)
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppTheme.cloudSurface,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.swap_horiz_rounded, size: 16, color: AppTheme.accentTealDark),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                isGu
+                                    ? 'GTFS માં આ દિશાનો અલગ સમય નથી. $reverseTripsCount ટ્રિપ જોવા "દિશા બદલો" દબાવો.'
+                                    : 'No departures listed in this direction in GTFS. Tap "Switch Direction" for $reverseTripsCount scheduled trips.',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppTheme.obsidian,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (slotsResult.upcomingSlots.isNotEmpty)
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
@@ -498,9 +627,13 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                           Expanded(
                             child: Text(
                               route.transitType == TransitType.metro
-                                  ? 'Fixed Track Schedule • 98% Punctual'
+                                  ? (freq >= 30
+                                      ? 'Phase 2 Corridor • Structured Interval Timetable'
+                                      : 'Fixed Track Metro • Peak ~9-10m, Non-Peak ~10-12m')
                                   : (route.transitType == TransitType.brts
-                                      ? 'Dedicated BRTS Lane • Departs Every 4-8 mins'
+                                      ? (isRealGtfs
+                                          ? 'Dedicated BRTS Lane • GTFS Origin Timetable'
+                                          : 'Dedicated BRTS Lane • Dedicated Corridor')
                                       : 'Mixed Road Traffic • Allow 5-10 min commute buffer'),
                               style: const TextStyle(
                                 fontSize: 11,
