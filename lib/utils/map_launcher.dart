@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/app_translations.dart';
@@ -145,17 +146,26 @@ class MapLauncher {
 
   static Future<bool> _launchExternalUri(BuildContext context, Uri uri) async {
     try {
-      final openedExternal = await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
-      );
-      if (openedExternal) return true;
+      if (kIsWeb) {
+        final openedWeb = await launchUrl(
+          uri,
+          mode: LaunchMode.platformDefault,
+          webOnlyWindowName: '_blank',
+        );
+        if (openedWeb) return true;
+      } else {
+        final openedExternal = await launchUrl(
+          uri,
+          mode: LaunchMode.externalApplication,
+        );
+        if (openedExternal) return true;
 
-      final openedFallback = await launchUrl(
-        uri,
-        mode: LaunchMode.platformDefault,
-      );
-      if (openedFallback) return true;
+        final openedFallback = await launchUrl(
+          uri,
+          mode: LaunchMode.platformDefault,
+        );
+        if (openedFallback) return true;
+      }
     } catch (_) {
       // Handled below via localized feedback snackbar.
     }
