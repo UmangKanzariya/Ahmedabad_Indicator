@@ -116,6 +116,15 @@ class AppTranslations {
     'min_wait': 'min wait',
     'nearby_hub_walk': 'Nearby hub transfer',
     'map_open_error': 'Could not open Google Maps',
+    'next_departures': 'Next Est. Departures',
+    'full_day_schedule': 'Full Day Slots',
+    'hide_schedule': 'Hide Slots',
+    'route_map_btn': 'Route Map',
+    'share_trip': 'Share Route',
+    'share_whatsapp': 'Share on WhatsApp',
+    'copy_details': 'Copy Route Text',
+    'copied_to_clipboard': 'Route details copied to clipboard!',
+    'est_slots_note': 'Estimated frequency slots',
   };
 
   static const Map<String, String> _gu = {
@@ -219,5 +228,14 @@ class AppTranslations {
     'min_wait': 'મિનિટ રાહ',
     'nearby_hub_walk': 'નજીકના હબ પર બદલાવ',
     'map_open_error': 'Google Maps ખોલી શકાયું નથી',
+    'next_departures': 'આગળની અંદાજિત બસ/ટ્રેન',
+    'full_day_schedule': 'પૂરા દિવસનો સમય',
+    'hide_schedule': 'સમય છુપાવો',
+    'route_map_btn': 'નકશામાં રૂટ',
+    'share_trip': 'રૂટ શેર કરો',
+    'share_whatsapp': 'WhatsApp પર શેર કરો',
+    'copy_details': 'રૂટ વિગત કોપી કરો',
+    'copied_to_clipboard': 'રૂટની વિગત કોપી થઈ ગઈ!',
+    'est_slots_note': 'અંદાજિત અંતરાલ મુજબ સમય',
   };
 }

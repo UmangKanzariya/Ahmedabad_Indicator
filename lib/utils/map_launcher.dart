@@ -3,8 +3,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/app_translations.dart';
+import '../core/constants.dart';
 import '../core/transit_speed_config.dart';
 import '../models/stop_model.dart';
+import '../models/trip_plan.dart';
 
 /// Pure metadata describing what a commuter actually needs to do at a transfer point
 /// between [alightStop] (Leg N end) and [boardStop] (Leg N+1 start).
@@ -144,6 +146,63 @@ class MapLauncher {
     return _launchExternalUri(context, uri);
   }
 
+  /// Builds a full-corridor Google Maps route preview sampling up to 8 waypoints between origin and destination.
+  static Uri buildRouteCorridorUri(List<StopModel> stops) {
+    assert(stops.isNotEmpty, 'stops cannot be empty');
+    final origin = stops.first;
+    final destination = stops.last;
+    final intermediate = stops.length > 2 ? stops.sublist(1, stops.length - 1) : <StopModel>[];
+
+    final sampled = <String>[];
+    if (intermediate.isNotEmpty) {
+      const maxWaypoints = 8;
+      if (intermediate.length <= maxWaypoints) {
+        for (final s in intermediate) {
+          sampled.add(formatStopQuery(s));
+        }
+      } else {
+        for (int i = 0; i < maxWaypoints; i++) {
+          final idx = ((i * (intermediate.length - 1)) / (maxWaypoints - 1)).round();
+          final query = formatStopQuery(intermediate[idx]);
+          if (sampled.isEmpty || sampled.last != query) {
+            sampled.add(query);
+          }
+        }
+      }
+    }
+
+    final params = <String, String>{
+      'api': '1',
+      'origin': formatStopQuery(origin),
+      'destination': formatStopQuery(destination),
+      'travelmode': 'driving',
+    };
+    if (sampled.isNotEmpty) {
+      params['waypoints'] = sampled.join('|');
+    }
+    return Uri.https('www.google.com', '/maps/dir/', params);
+  }
+
+  /// Opens the multi-stop transit corridor preview in Google Maps.
+  static Future<bool> openRouteCorridor(
+    BuildContext context,
+    List<StopModel> stops,
+  ) async {
+    if (stops.length < 2) return false;
+    final uri = buildRouteCorridorUri(stops);
+    return _launchExternalUri(context, uri);
+  }
+
+  /// Builds a universal `wa.me` WhatsApp share URI with URL-encoded trip details.
+  static Uri buildWhatsAppShareUri(String message) {
+    return Uri.https('wa.me', '/', {'text': message});
+  }
+
+  /// Opens WhatsApp share composer prefilled with [message].
+  static Future<bool> shareOnWhatsApp(BuildContext context, String message) async {
+    return _launchExternalUri(context, buildWhatsAppShareUri(message));
+  }
+
   static Future<bool> _launchExternalUri(BuildContext context, Uri uri) async {
     try {
       if (kIsWeb) {
@@ -179,5 +238,68 @@ class MapLauncher {
       );
     }
     return false;
+  }
+}
+
+/// Formats bilingual shareable trip instructions for WhatsApp & Clipboard.
+class TripShareHelper {
+  TripShareHelper._();
+
+  static String formatTripSummary(TripPlan plan, {required bool isGujarati}) {
+    final buf = StringBuffer();
+    final fromName = plan.origin.displayName(gujarati: isGujarati);
+    final toName = plan.destination.displayName(gujarati: isGujarati);
+
+    if (isGujarati) {
+      buf.writeln('🚌 *અમદાવાદ ઇન્ડિકેટર રૂટ*');
+      buf.writeln('📍 $fromName ➔ $toName');
+      buf.writeln(
+          '⏱ ~${plan.totalMinutes} મિનિટ • ₹${plan.totalFare.toStringAsFixed(0)} અંદાજિત • ${plan.totalStopsCount} સ્ટોપ');
+    } else {
+      buf.writeln('🚌 *Ahmedabad Indicator Route*');
+      buf.writeln('📍 $fromName ➔ $toName');
+      buf.writeln(
+          '⏱ ~${plan.totalMinutes} mins • ~₹${plan.totalFare.toStringAsFixed(0)} est. • ${plan.totalStopsCount} stops');
+    }
+    buf.writeln();
+
+    for (int i = 0; i < plan.legs.length; i++) {
+      final leg = plan.legs[i];
+      final bName = leg.fromStop.displayName(gujarati: isGujarati);
+      final aName = leg.toStop.displayName(gujarati: isGujarati);
+      final mode = '${leg.transitType.badgeText} ${leg.displayNumber}';
+      if (isGujarati) {
+        buf.writeln('${i + 1}. *$mode*: $bName ➔ $aName (${leg.totalStopsCount} સ્ટોપ, ~${leg.estimatedMinutes} મિનિટ)');
+      } else {
+        buf.writeln('${i + 1}. *$mode*: $bName ➔ $aName (${leg.totalStopsCount} stops, ~${leg.estimatedMinutes} min)');
+      }
+
+      if (i < plan.legs.length - 1) {
+        final guidance = TransferGuidance.compute(
+          alightStop: leg.toStop,
+          boardStop: plan.legs[i + 1].fromStop,
+        );
+        if (guidance.isSameStop) {
+          buf.writeln(isGujarati
+              ? '   ⏳ એ જ સ્ટોપ પર ~${guidance.waitMinutes} મિનિટ રાહ જુઓ'
+              : '   ⏳ Stay at same stop (~${guidance.waitMinutes} min wait)');
+        } else if (guidance.distanceMeters != null && guidance.walkingMinutes != null) {
+          buf.writeln(isGujarati
+              ? '   🚶 ${plan.legs[i + 1].fromStop.displayName(gujarati: true)} સુધી ~${guidance.distanceMeters}m (${guidance.walkingMinutes} મિનિટ) ચાલો'
+              : '   🚶 Walk ~${guidance.distanceMeters}m (${guidance.walkingMinutes} min) to ${plan.legs[i + 1].fromStop.name}');
+        } else {
+          buf.writeln(isGujarati
+              ? '   🚶 નજીકના સ્ટોપ ${plan.legs[i + 1].fromStop.displayName(gujarati: true)} સુધી ચાલો'
+              : '   🚶 Walk to nearby ${plan.legs[i + 1].fromStop.name}');
+        }
+      }
+    }
+
+    final originMapUri = MapLauncher.buildWalkingDirectionsUri(destination: plan.origin);
+    buf.writeln();
+    buf.writeln(isGujarati ? '🗺 પ્રથમ સ્ટોપ સુધી રસ્તો:' : '🗺 Walk to first stop:');
+    buf.write(originMapUri.toString());
+
+    return buf.toString();
   }
 }

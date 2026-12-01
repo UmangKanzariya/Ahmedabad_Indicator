@@ -18,6 +18,7 @@ import '../models/nearby_direct_suggestion.dart';
 import '../models/ota_sync_models.dart';
 import '../services/routing_engine.dart';
 import '../services/ota_sync_service.dart';
+import '../utils/stop_search_helper.dart';
 import 'initial_data.dart';
 
 class LocalDatabase {
@@ -333,60 +334,39 @@ class LocalDatabase {
   }
 
   Future<List<StopModel>> searchStops(String query, {TransitType transitType = TransitType.all}) async {
-    final cleanQuery = query.trim().toLowerCase();
+    final cleanQuery = query.trim();
     if (_isFullDatasetLoaded || kIsWeb) {
-      return _allInMemoryStops.where((s) {
-        final matchesType = transitType == TransitType.all || s.transitType == transitType;
-        if (!matchesType) return false;
-        final matchesName = s.name.toLowerCase().contains(cleanQuery);
-        final matchesGujarati = s.gujaratiName?.toLowerCase().contains(cleanQuery) ?? false;
-        return matchesName || matchesGujarati;
-      }).toList();
+      return StopSearchHelper.search(_allInMemoryStops, cleanQuery, transitType: transitType);
     }
 
     final db = await database;
     if (db == null) {
       // In-memory / Web fallback
-      return _allInMemoryStops.where((s) {
-        final matchesType = transitType == TransitType.all || s.transitType == transitType;
-        if (!matchesType) return false;
-        final matchesName = s.name.toLowerCase().contains(cleanQuery);
-        final matchesGujarati = s.gujaratiName?.toLowerCase().contains(cleanQuery) ?? false;
-        return matchesName || matchesGujarati;
-      }).toList();
+      return StopSearchHelper.search(_allInMemoryStops, cleanQuery, transitType: transitType);
     }
 
     try {
-      List<Map<String, dynamic>> maps;
-      if (transitType == TransitType.all) {
-        maps = await db.rawQuery('''
-          SELECT * FROM stops 
-          WHERE LOWER(name) LIKE ? OR LOWER(gujarati_name) LIKE ?
-          ORDER BY 
-            CASE WHEN LOWER(name) LIKE ? THEN 1 ELSE 2 END,
-            name ASC
-          LIMIT 30
-        ''', ['%$cleanQuery%', '%$cleanQuery%', '$cleanQuery%']);
-      } else {
-        maps = await db.rawQuery('''
-          SELECT * FROM stops 
-          WHERE transit_type = ? AND (LOWER(name) LIKE ? OR LOWER(gujarati_name) LIKE ?)
-          ORDER BY 
-            CASE WHEN LOWER(name) LIKE ? THEN 1 ELSE 2 END,
-            name ASC
-          LIMIT 30
-        ''', [transitType.name, '%$cleanQuery%', '%$cleanQuery%', '$cleanQuery%']);
+      final terms = StopSearchHelper.expandedTerms(cleanQuery);
+      if (terms.isEmpty) {
+        return getAllStops(transitType: transitType);
       }
-      return maps.map((e) => StopModel.fromMap(e)).toList();
+
+      final likeConditions = List.filled(terms.length, '(LOWER(name) LIKE ? OR LOWER(gujarati_name) LIKE ?)').join(' OR ');
+      final args = <dynamic>[
+        if (transitType != TransitType.all) transitType.name,
+        for (final t in terms) ...['%$t%', '%$t%'],
+      ];
+
+      final sql = transitType == TransitType.all
+          ? 'SELECT * FROM stops WHERE $likeConditions LIMIT 60'
+          : 'SELECT * FROM stops WHERE transit_type = ? AND ($likeConditions) LIMIT 60';
+
+      final maps = await db.rawQuery(sql, args);
+      final rawStops = maps.map((e) => StopModel.fromMap(e)).toList();
+      return StopSearchHelper.search(rawStops, cleanQuery, transitType: transitType);
     } catch (e) {
       debugPrint('DB query error (searchStops): $e');
-      return _allInMemoryStops.where((s) {
-        final matchesType = transitType == TransitType.all || s.transitType == transitType;
-        if (!matchesType) return false;
-        final matchesName = s.name.toLowerCase().contains(cleanQuery);
-        final matchesGujarati = s.gujaratiName?.toLowerCase().contains(cleanQuery) ?? false;
-        return matchesName || matchesGujarati;
-      }).toList();
+      return StopSearchHelper.search(_allInMemoryStops, cleanQuery, transitType: transitType);
     }
   }
 

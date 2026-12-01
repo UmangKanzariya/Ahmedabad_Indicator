@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../core/constants.dart';
@@ -40,6 +41,30 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(AppTranslations.get('journey_details')),
+        actions: [
+          if (plan.legs.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.map_outlined),
+              tooltip: AppTranslations.get('route_map_btn'),
+              onPressed: () {
+                final corridorStops = <StopModel>[
+                  for (final leg in plan.legs) ...[
+                    leg.fromStop,
+                    ...leg.intermediateStops,
+                    leg.toStop,
+                  ],
+                ];
+                if (corridorStops.length >= 2) {
+                  MapLauncher.openRouteCorridor(context, corridorStops);
+                }
+              },
+            ),
+          IconButton(
+            icon: const Icon(Icons.share_rounded),
+            tooltip: AppTranslations.get('share_trip'),
+            onPressed: () => _showShareSheet(context, plan, isGu),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         child: Column(
@@ -864,6 +889,127 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  void _showShareSheet(BuildContext context, TripPlan plan, bool isGu) {
+    final summary = TripShareHelper.formatTripSummary(plan, isGujarati: isGu);
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppTheme.borderSubtle,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  AppTranslations.get('share_trip'),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.obsidian,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.canvasBackground,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppTheme.borderSubtle),
+                  ),
+                  child: Text(
+                    summary,
+                    maxLines: 5,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      height: 1.4,
+                      color: AppTheme.obsidian,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        icon: const Icon(Icons.chat_rounded, size: 17, color: AppTheme.accentTealLight),
+                        label: Text(
+                          AppTranslations.get('share_whatsapp'),
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.obsidian,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          minimumSize: const Size(0, 44),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        ),
+                        onPressed: () {
+                          Navigator.pop(sheetCtx);
+                          MapLauncher.shareOnWhatsApp(context, summary);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        icon: const Icon(Icons.copy_rounded, size: 17, color: AppTheme.obsidian),
+                        label: Text(
+                          AppTranslations.get('copy_details'),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.obsidian,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.cloudSurface,
+                          foregroundColor: AppTheme.obsidian,
+                          elevation: 0,
+                          minimumSize: const Size(0, 44),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        ),
+                        onPressed: () async {
+                          await Clipboard.setData(ClipboardData(text: summary));
+                          if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(AppTranslations.get('copied_to_clipboard')),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
