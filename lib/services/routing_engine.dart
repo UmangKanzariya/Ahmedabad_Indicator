@@ -256,6 +256,35 @@ class RoutingEngine {
     return match != null ? match.group(1)! : cleaned;
   }
 
+  static bool _isBetterDirectPlan(
+    TripPlan candidate,
+    TripPlan existing,
+    StopModel origin,
+    StopModel destination,
+  ) {
+    int exactScore(TripPlan p) {
+      if (p.legs.isEmpty) return 0;
+      int s = 0;
+      if (p.legs.first.fromStop.id == origin.id) s++;
+      if (p.legs.last.toStop.id == destination.id) s++;
+      return s;
+    }
+
+    final cScore = exactScore(candidate);
+    final eScore = exactScore(existing);
+    if (cScore != eScore &&
+        (candidate.totalMinutes - existing.totalMinutes).abs() <= 10) {
+      return cScore > eScore;
+    }
+    if (candidate.totalMinutes != existing.totalMinutes) {
+      return candidate.totalMinutes < existing.totalMinutes;
+    }
+    if (candidate.totalFare != existing.totalFare) {
+      return candidate.totalFare < existing.totalFare;
+    }
+    return candidate.totalStopsCount < existing.totalStopsCount;
+  }
+
   // Helper: Check if a route run directly reaches target stop IDs after a given index
   static bool _runReachesTargetDirect(Map<String, dynamic> run, int fromIdx, Set<String> targetStopIds) {
     final List<String> stopIds = run['stopIds'];
@@ -450,8 +479,9 @@ class RoutingEngine {
       }
     }
 
-    // B. DIRECT ROUTES
+    // B. DIRECT ROUTES (1 best card per unique transitType + routeNumber)
     final Set<String> directRouteNumbers = {};
+    final Map<String, TripPlan> bestDirectPerRoute = {};
     for (var oItem in runsFromOrigin) {
       final run = oItem['run'];
       final int fromIdx = oItem['fromIdx'];
@@ -464,45 +494,69 @@ class RoutingEngine {
         continue;
       }
 
+      int? exactDestIdx;
+      int? firstHubDestIdx;
       for (int tIdx = fromIdx + 1; tIdx < stopIds.length; tIdx++) {
-        if (matchingDestStopIds.contains(stopIds[tIdx])) {
-          final actualAlightStop = allStopsMap[stopIds[tIdx]] ?? destination;
-          final stopsCount = tIdx - fromIdx;
-          final sig = 'direct_${route.routeNumber}_${stopsCount}_${boardStop.id}_${actualAlightStop.id}';
-          if (seenPlanSignatures.contains(sig)) continue;
-          seenPlanSignatures.add(sig);
-
-          final sublistIds = stopIds.sublist(fromIdx + 1, tIdx);
-          final intermediateStops = sublistIds
-              .map((id) => allStopsMap[id])
-              .whereType<StopModel>()
-              .toList();
-
-          final minutes = calculateMinutes(route.transitType, stopsCount);
-          final fare = calculateFare(route.transitType, stopsCount);
-
-          directRouteNumbers.add(route.routeNumber);
-
-          tripPlans.add(TripPlan(
-            id: sig,
-            origin: boardStop,
-            destination: actualAlightStop,
-            tag: TripTag.direct,
-            legs: [
-              TripLeg(
-                transitType: route.transitType,
-                routeNumber: route.routeNumber,
-                routeName: route.routeName,
-                fromStop: boardStop,
-                toStop: actualAlightStop,
-                intermediateStops: intermediateStops,
-                estimatedMinutes: minutes,
-                estimatedFare: fare,
-              ),
-            ],
-          ));
+        final sid = stopIds[tIdx];
+        if (sid == destination.id) {
+          exactDestIdx = tIdx;
           break;
         }
+        firstHubDestIdx ??= matchingDestStopIds.contains(sid) ? tIdx : null;
+      }
+
+      final int? chosenDestIdx = (exactDestIdx != null &&
+              (firstHubDestIdx == null || exactDestIdx - firstHubDestIdx <= 5))
+          ? exactDestIdx
+          : firstHubDestIdx;
+
+      if (chosenDestIdx == null) continue;
+
+      final actualAlightStop = allStopsMap[stopIds[chosenDestIdx]] ?? destination;
+      final stopsCount = chosenDestIdx - fromIdx;
+      final routeKey = '${route.transitType.name}:${route.routeNumber}';
+      final sig = 'direct_${route.routeNumber}_${stopsCount}_${boardStop.id}_${actualAlightStop.id}';
+
+      final sublistIds = stopIds.sublist(fromIdx + 1, chosenDestIdx);
+      final intermediateStops = sublistIds
+          .map((id) => allStopsMap[id])
+          .whereType<StopModel>()
+          .toList();
+
+      final minutes = calculateMinutes(route.transitType, stopsCount);
+      final fare = calculateFare(route.transitType, stopsCount);
+
+      directRouteNumbers.add(route.routeNumber);
+
+      final candidate = TripPlan(
+        id: sig,
+        origin: boardStop,
+        destination: actualAlightStop,
+        tag: TripTag.direct,
+        legs: [
+          TripLeg(
+            transitType: route.transitType,
+            routeNumber: route.routeNumber,
+            routeName: route.routeName,
+            fromStop: boardStop,
+            toStop: actualAlightStop,
+            intermediateStops: intermediateStops,
+            estimatedMinutes: minutes,
+            estimatedFare: fare,
+          ),
+        ],
+      );
+
+      final existing = bestDirectPerRoute[routeKey];
+      if (existing == null ||
+          _isBetterDirectPlan(candidate, existing, origin, destination)) {
+        bestDirectPerRoute[routeKey] = candidate;
+      }
+    }
+
+    for (final bestDirect in bestDirectPerRoute.values) {
+      if (seenPlanSignatures.add(bestDirect.id)) {
+        tripPlans.add(bestDirect);
       }
     }
 
@@ -757,7 +811,17 @@ class RoutingEngine {
           if (b.totalFare < a.totalFare) return 1;
         }
 
-        return a.totalMinutes.compareTo(b.totalMinutes);
+        if (a.totalMinutes != b.totalMinutes) {
+          return a.totalMinutes.compareTo(b.totalMinutes);
+        }
+
+        final aExactDest = a.legs.isNotEmpty && a.legs.last.toStop.id == destination.id;
+        final bExactDest = b.legs.isNotEmpty && b.legs.last.toStop.id == destination.id;
+        if (aExactDest != bExactDest) {
+          return aExactDest ? -1 : 1;
+        }
+
+        return a.totalStopsCount.compareTo(b.totalStopsCount);
       });
 
       final minFare = tripPlans.map((p) => p.totalFare).reduce(math.min);

@@ -149,7 +149,19 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
     final allPlans = provider.tripResults;
     final directPlans = allPlans.where((p) => p.isDirect).toList();
     final fastestPlans = allPlans.isNotEmpty
-        ? [(List<TripPlan>.from(allPlans)..sort((a, b) => a.totalMinutes.compareTo(b.totalMinutes))).first]
+        ? [
+            (List<TripPlan>.from(allPlans)
+                  ..sort((a, b) {
+                    if (a.totalMinutes != b.totalMinutes) {
+                      return a.totalMinutes.compareTo(b.totalMinutes);
+                    }
+                    if (a.totalFare != b.totalFare) {
+                      return a.totalFare.compareTo(b.totalFare);
+                    }
+                    return a.totalStopsCount.compareTo(b.totalStopsCount);
+                  }))
+                .first
+          ]
         : <TripPlan>[];
 
     return Scaffold(
