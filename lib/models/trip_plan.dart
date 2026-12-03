@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../core/app_translations.dart';
 import '../core/constants.dart';
 import '../core/transit_speed_config.dart';
 import '../utils/display_utils.dart' as utils;
+import '../utils/timetable_slots_helper.dart';
 import 'stop_model.dart';
 
 double _haversineKm(double lat1, double lon1, double lat2, double lon2) {
@@ -26,6 +28,9 @@ class TripLeg {
   final int estimatedMinutes;
   final String displayNumber;
   final int totalStopsCount;
+  final int averageFrequencyMins; // 0 when route runs sparse fixed departures
+  final String? operatingHours;
+  final List<String> departures; // Explicit "HH:MM" departures in this leg's direction
 
   TripLeg({
     required this.transitType,
@@ -36,7 +41,10 @@ class TripLeg {
     required this.intermediateStops,
     required int estimatedMinutes,
     required this.estimatedFare,
-  })  : displayNumber = _computeDisplayNumber(transitType, routeNumber),
+    this.averageFrequencyMins = 10,
+    this.operatingHours,
+    this.departures = const [],
+  }) : displayNumber = _computeDisplayNumber(transitType, routeNumber),
         totalStopsCount = intermediateStops.length + 1,
         distanceKm = _computeDistanceKm(fromStop, intermediateStops, toStop),
         estimatedMinutes = _computeMinutes(
@@ -46,6 +54,54 @@ class TripLeg {
           toStop,
           estimatedMinutes,
         );
+
+  bool get isSparseSchedule =>
+      (departures.isNotEmpty && departures.length <= 6) || averageFrequencyMins == 0;
+
+  bool get hasLowFrequency => averageFrequencyMins >= 25;
+
+  bool isOutsideOperatingHours([DateTime? now]) =>
+      !TimetableSlotsHelper.isWithinOperatingHours(operatingHours, now: now);
+
+  String? nextDepartureLabel([DateTime? now]) =>
+      TimetableSlotsHelper.nextExplicitDeparture(departures, now: now);
+
+  int expectedWaitMinutes([DateTime? now]) {
+    if (averageFrequencyMins > 0) {
+      return (averageFrequencyMins / 2).round().clamp(3, 25);
+    }
+    return TransitSpeedConfig.transferBufferMin(now);
+  }
+
+  /// Concise bilingual warning when the leg is sparse, outside service hours, or low-frequency.
+  String? scheduleNotice({required bool isGujarati, DateTime? now}) {
+    // Prioritize sparse fixed-departure details so commuters see upcoming trips (e.g. 16E at 10 AM -> Next 12:27 PM)
+    if (isSparseSchedule && departures.isNotEmpty) {
+      final next = nextDepartureLabel(now);
+      if (next != null) {
+        return isGujarati
+            ? 'દિવસમાં ${departures.length} ટ્રિપ • આગલી $next'
+            : '${departures.length} trips/day • Next $next';
+      }
+      return isGujarati
+          ? 'દિવસમાં ${departures.length} ટ્રિપ (આજે પૂરી)'
+          : '${departures.length} trips/day (No more today)';
+    }
+    if (operatingHours != null &&
+        operatingHours!.trim().isNotEmpty &&
+        isOutsideOperatingHours(now)) {
+      return isGujarati
+          ? 'સમય બહાર ($operatingHours)'
+          : 'Outside hours ($operatingHours)';
+    }
+    if (hasLowFrequency) {
+      final hrs = operatingHours;
+      return isGujarati
+          ? 'દર ~$averageFrequencyMins મિનિટે${hrs != null ? " • $hrs" : ""}'
+          : 'Every ~${averageFrequencyMins}m${hrs != null ? " • $hrs" : ""}';
+    }
+    return null;
+  }
 
   static String _computeDisplayNumber(TransitType type, String num) =>
       utils.computeDisplayNumber(type, num);
@@ -101,18 +157,20 @@ enum TripTag {
 }
 
 extension TripTagExtension on TripTag {
-  String get label {
+  String get label => localizedLabel(isGujarati: AppTranslations.isGujarati);
+
+  String localizedLabel({required bool isGujarati}) {
     switch (this) {
       case TripTag.fastest:
-        return 'Fastest';
+        return isGujarati ? 'સૌથી ઝડપી' : 'Fastest';
       case TripTag.direct:
-        return 'Direct (No Transfer)';
+        return isGujarati ? 'ડાયરેક્ટ રૂટ' : 'Direct (No Transfer)';
       case TripTag.cheapest:
-        return 'Pocket Friendly';
+        return isGujarati ? 'સસ્તો રૂટ' : 'Pocket Friendly';
       case TripTag.recommended:
-        return 'Recommended';
+        return isGujarati ? 'ભલામણ કરેલ' : 'Recommended';
       case TripTag.connecting:
-        return 'Connecting Route';
+        return isGujarati ? 'કનેક્ટિંગ રૂટ' : 'Connecting Route';
     }
   }
 
@@ -200,5 +258,15 @@ class TripPlan {
       types.add(leg.transitType);
     }
     return types.toList();
+  }
+
+  String? primaryScheduleWarning({required bool isGujarati, DateTime? now}) {
+    for (final leg in legs) {
+      final notice = leg.scheduleNotice(isGujarati: isGujarati, now: now);
+      if (notice != null) {
+        return legs.length == 1 ? notice : '${leg.displayNumber}: $notice';
+      }
+    }
+    return null;
   }
 }

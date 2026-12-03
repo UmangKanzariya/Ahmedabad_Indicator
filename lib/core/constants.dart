@@ -21,6 +21,20 @@ extension TransitTypeExtension on TransitType {
     }
   }
 
+  String localizedName({required bool gujarati}) {
+    if (!gujarati) return displayName;
+    switch (this) {
+      case TransitType.metro:
+        return 'મેટ્રો';
+      case TransitType.brts:
+        return 'બીઆરટીએસ જનમાર્ગ';
+      case TransitType.amts:
+        return 'એએમટીએસ સિટી બસ';
+      case TransitType.all:
+        return 'બધા પરિવહન';
+    }
+  }
+
   String get badgeText {
     switch (this) {
       case TransitType.metro:
@@ -31,6 +45,20 @@ extension TransitTypeExtension on TransitType {
         return 'AMTS';
       case TransitType.all:
         return 'ALL';
+    }
+  }
+
+  String localizedBadgeText({required bool gujarati}) {
+    if (!gujarati) return badgeText;
+    switch (this) {
+      case TransitType.metro:
+        return 'મેટ્રો';
+      case TransitType.brts:
+        return 'બીઆરટીએસ';
+      case TransitType.amts:
+        return 'એએમટીએસ';
+      case TransitType.all:
+        return 'બધા';
     }
   }
 

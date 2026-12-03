@@ -9,6 +9,8 @@ import '../../models/route_model.dart';
 import '../../providers/transit_provider.dart';
 import '../../screens/route_explorer_screen.dart';
 import '../../screens/route_timetable_screen.dart';
+import '../../utils/localized_context.dart';
+import '../../utils/route_search_helper.dart';
 
 class BusSearchCard extends StatefulWidget {
   const BusSearchCard({super.key});
@@ -55,6 +57,7 @@ class _BusSearchCardState extends State<BusSearchCard> {
 
   @override
   Widget build(BuildContext context) {
+    final isGu = watchIsGujarati(context);
     final activeQuery = _busSearchController.text.trim().toLowerCase();
 
     return Column(
@@ -176,6 +179,19 @@ class _BusSearchCardState extends State<BusSearchCard> {
         else if (_quickBusResults.isNotEmpty) ...[
           Column(
             children: _quickBusResults.map((r) {
+              final stopsById = LocalDatabase.instance.stopsById;
+              final origLabel = RouteSearchHelper.endpointLabel(
+                r,
+                origin: true,
+                isGujarati: isGu,
+                stopsById: stopsById,
+              );
+              final destLabel = RouteSearchHelper.endpointLabel(
+                r,
+                origin: false,
+                isGujarati: isGu,
+                stopsById: stopsById,
+              );
               return Container(
                 margin: const EdgeInsets.only(bottom: 7),
                 decoration: AppTheme.bentoCardDecoration(radius: 14),
@@ -213,7 +229,7 @@ class _BusSearchCardState extends State<BusSearchCard> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            '${r.origin} ⇄ ${r.destination}',
+                            '$origLabel ⇄ $destLabel',
                             style: const TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,

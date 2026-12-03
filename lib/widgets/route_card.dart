@@ -3,6 +3,7 @@ import '../core/app_theme.dart';
 import '../core/constants.dart';
 import '../core/app_translations.dart';
 import '../models/trip_plan.dart';
+import '../utils/localized_context.dart';
 
 class RouteCard extends StatelessWidget {
   final TripPlan tripPlan;
@@ -16,8 +17,11 @@ class RouteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isGu = watchIsGujarati(context);
     final isDirect = tripPlan.isDirect;
     final accentColor = _getAccentBarColor(tripPlan);
+    final scheduleWarning =
+        tripPlan.primaryScheduleWarning(isGujarati: isGu);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
@@ -63,7 +67,7 @@ class RouteCard extends StatelessWidget {
                               const SizedBox(width: 4),
                               Flexible(
                                 child: Text(
-                                  _getTagLabel(tripPlan.tag),
+                                  tripPlan.tag.localizedLabel(isGujarati: isGu),
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w800,
@@ -114,11 +118,11 @@ class RouteCard extends StatelessWidget {
                               border: Border.all(color: AppTheme.emeraldSuccessBorder),
                             ),
                             child: Text(
-                              AppTranslations.isGujarati
+                              isGu
                                   ? '₹${tripPlan.totalFare.toStringAsFixed(0)} (અંદાજિત)'
                                   : '₹${tripPlan.totalFare.toStringAsFixed(0)}',
                               style: TextStyle(
-                                fontSize: AppTranslations.isGujarati ? 11 : 12,
+                                fontSize: isGu ? 11 : 12,
                                 fontWeight: FontWeight.w800,
                                 color: AppTheme.emeraldSuccessText,
                               ),
@@ -150,6 +154,38 @@ class RouteCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
 
+                  if (scheduleWarning != null) ...[
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFBEB),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFFDE68A)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.info_outline_rounded,
+                              size: 14, color: Color(0xFFB45309)),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              scheduleWarning,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF92400E),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
                   const Divider(height: 1, color: AppTheme.cloudSurface),
                   const SizedBox(height: 10),
 
@@ -175,9 +211,9 @@ class RouteCard extends StatelessWidget {
                                 isDirect
                                     ? '${AppTranslations.get('direct_route')} • ${tripPlan.totalStopsCount} ${AppTranslations.get('stops')}'
                                     : (tripPlan.legs.length == 2
-                                        ? '${AppTranslations.get('transfer_via')} ${tripPlan.legs[0].toStop.displayName(gujarati: AppTranslations.isGujarati)}'
+                                        ? '${AppTranslations.get('transfer_via')} ${tripPlan.legs[0].toStop.displayName(gujarati: isGu)}'
                                         : (tripPlan.legs.length == 3
-                                            ? '${AppTranslations.get('transfer_via')} ${tripPlan.legs[0].toStop.displayName(gujarati: AppTranslations.isGujarati)} & ${tripPlan.legs[1].toStop.displayName(gujarati: AppTranslations.isGujarati)} • 3 ${AppTranslations.get('buses')}'
+                                            ? '${AppTranslations.get('transfer_via')} ${tripPlan.legs[0].toStop.displayName(gujarati: isGu)} & ${tripPlan.legs[1].toStop.displayName(gujarati: isGu)} • 3 ${AppTranslations.get('buses')}'
                                             : '${tripPlan.legs.length - 1} ${AppTranslations.get('transfers')} • ${tripPlan.totalStopsCount} ${AppTranslations.get('stops')}')),
                                 style: TextStyle(
                                   fontSize: 12,
@@ -237,6 +273,7 @@ class RouteCard extends StatelessWidget {
 
   Widget _buildLegBadge(TripLeg leg,
       {required bool isDirect, required bool isFinalLeg}) {
+    final isGu = AppTranslations.isGujarati;
     final actionWord = (!isDirect && !isFinalLeg)
         ? AppTranslations.get('alight_at')
         : AppTranslations.get('towards');
@@ -276,7 +313,7 @@ class RouteCard extends StatelessWidget {
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              '➔ $actionWord ${leg.toStop.displayName(gujarati: AppTranslations.isGujarati)}',
+              '➔ $actionWord ${leg.toStop.displayName(gujarati: isGu)}',
               style: const TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
@@ -296,21 +333,6 @@ class RouteCard extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  String _getTagLabel(TripTag tag) {
-    switch (tag) {
-      case TripTag.fastest:
-        return AppTranslations.get('fastest');
-      case TripTag.direct:
-        return AppTranslations.get('direct');
-      case TripTag.cheapest:
-        return AppTranslations.get('pocket_friendly');
-      case TripTag.recommended:
-        return AppTranslations.get('recommended');
-      case TripTag.connecting:
-        return AppTranslations.get('connecting');
-    }
   }
 
   Color _getTagBackgroundColor(TripTag tag) {

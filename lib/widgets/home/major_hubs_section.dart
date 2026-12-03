@@ -69,7 +69,13 @@ class MajorHubsSection extends StatelessWidget {
 
     if (stop == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Stop "$hubLabel" not found in current dataset.')),
+        SnackBar(
+          content: Text(
+            isGu
+                ? 'સ્ટોપ "$hubLabel" વર્તમાન ડેટામાં મળ્યો નથી.'
+                : 'Stop "$hubLabel" not found in current dataset.',
+          ),
+        ),
       );
       return;
     }

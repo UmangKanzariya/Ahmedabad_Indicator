@@ -4,6 +4,8 @@ import '../core/app_theme.dart';
 import '../core/constants.dart';
 import '../core/app_translations.dart';
 import '../data/initial_data.dart';
+import '../data/local_database.dart';
+import '../models/route_model.dart';
 import '../models/stop_model.dart';
 import '../providers/transit_provider.dart';
 import '../widgets/shared/timeline_track_painter.dart';
@@ -30,27 +32,86 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
     super.dispose();
   }
 
+  RouteModel? _findMetroRoute(List<RouteModel> routes, String routeId) {
+    for (final r in routes) {
+      if (r.id == routeId) return r;
+    }
+    for (final r in InitialData.initialRoutes) {
+      if (r.id == routeId) return r;
+    }
+    return null;
+  }
+
+  List<StopModel> _orderedStationsForLine({
+    required RouteModel? route,
+    required Map<String, StopModel> stopsById,
+    required List<StopModel> fallbackStops,
+  }) {
+    if (route != null && route.stopIds.isNotEmpty) {
+      final ordered = <StopModel>[];
+      final seen = <String>{};
+      for (final id in route.stopIds) {
+        final stop = stopsById[id];
+        if (stop != null && seen.add(stop.id)) {
+          ordered.add(stop);
+        }
+      }
+      if (ordered.isNotEmpty) {
+        for (final s in fallbackStops) {
+          if (seen.add(s.id)) {
+            ordered.add(s);
+          }
+        }
+        return ordered;
+      }
+    }
+    return fallbackStops;
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TransitProvider>();
     final metroStops = provider.allStops.where((s) => s.transitType == TransitType.metro).toList();
     final sourceStops = metroStops.isNotEmpty ? metroStops : InitialData.metroStations;
+    final stopsById = {for (final s in sourceStops) s.id: s};
+    final metroRoutes = LocalDatabase.instance.getAllRoutesImmediate(transitType: TransitType.metro);
 
-    final blueLineStops = sourceStops
-        .where((s) => (s.lineName?.contains('Blue') ?? false) || (s.id == 'm_old_high_court'))
-        .toList();
+    final blueRoute = _findMetroRoute(metroRoutes, 'metro_blue');
+    final redRoute = _findMetroRoute(metroRoutes, 'metro_red');
+    final phase2Route = _findMetroRoute(metroRoutes, 'metro_phase2_main');
+    final giftRoute = _findMetroRoute(metroRoutes, 'metro_gift_branch');
 
-    final redLineStops = sourceStops
-        .where((s) => (s.lineName?.contains('Red') ?? false) || (s.id == 'm_old_high_court'))
-        .toList();
+    final blueLineStops = _orderedStationsForLine(
+      route: blueRoute,
+      stopsById: stopsById,
+      fallbackStops: sourceStops
+          .where((s) => (s.lineName?.contains('Blue') ?? false) || (s.id == 'm_old_high_court'))
+          .toList(),
+    );
 
-    final phase2Stops = sourceStops
-        .where((s) => (s.lineName?.contains('Phase 2') ?? false) || (s.id == 'm_motera'))
-        .toList();
+    final redLineStops = _orderedStationsForLine(
+      route: redRoute,
+      stopsById: stopsById,
+      fallbackStops: sourceStops
+          .where((s) => (s.lineName?.contains('Red') ?? false) || (s.id == 'm_old_high_court'))
+          .toList(),
+    );
 
-    final giftStops = sourceStops
-        .where((s) => (s.lineName?.contains('GIFT') ?? false) || (s.id == 'm_gnlu'))
-        .toList();
+    final phase2Stops = _orderedStationsForLine(
+      route: phase2Route,
+      stopsById: stopsById,
+      fallbackStops: sourceStops
+          .where((s) => (s.lineName?.contains('Phase 2') ?? false) || (s.id == 'm_motera'))
+          .toList(),
+    );
+
+    final giftStops = _orderedStationsForLine(
+      route: giftRoute,
+      stopsById: stopsById,
+      fallbackStops: sourceStops
+          .where((s) => (s.lineName?.contains('GIFT') ?? false) || (s.id == 'm_gnlu'))
+          .toList(),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -110,17 +171,51 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
       body: TabBarView(
         controller: _tabController,
         children: [
-          _buildStationList(blueLineStops, const Color(0xFF0284C7), 'Blue Line'),
-          _buildStationList(redLineStops, const Color(0xFFDC2626), 'Red Line'),
-          _buildStationList(phase2Stops, const Color(0xFFD97706), 'Phase 2 (Gandhinagar)'),
-          _buildStationList(giftStops, const Color(0xFF7C3AED), 'GIFT City Branch'),
+          _buildStationList(
+            blueLineStops,
+            const Color(0xFF0284C7),
+            provider.isGujarati ? 'બ્લુ લાઇન' : 'Blue Line',
+            route: blueRoute,
+          ),
+          _buildStationList(
+            redLineStops,
+            const Color(0xFFDC2626),
+            provider.isGujarati ? 'રેડ લાઇન' : 'Red Line',
+            route: redRoute,
+          ),
+          _buildStationList(
+            phase2Stops,
+            const Color(0xFFD97706),
+            AppTranslations.get('phase_2_tab'),
+            route: phase2Route,
+          ),
+          _buildStationList(
+            giftStops,
+            const Color(0xFF7C3AED),
+            AppTranslations.get('gift_branch_tab'),
+            route: giftRoute,
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildStationList(List<StopModel> stops, Color lineColor, String lineTitle) {
+  Widget _buildStationList(
+    List<StopModel> stops,
+    Color lineColor,
+    String lineTitle, {
+    RouteModel? route,
+  }) {
     final provider = context.read<TransitProvider>();
+    final isGu = provider.isGujarati;
+    final freqMins = (route != null && route.averageFrequencyMins > 0)
+        ? route.averageFrequencyMins
+        : 10;
+    final operatingHours = route?.operatingHours ?? '06:20 AM - 10:00 PM';
+    final shortFreqLabel = isGu ? 'દર ~$freqMins મિનિટે' : 'Every ~${freqMins}m';
+    final fullFreqLabel = isGu
+        ? 'દર ~$freqMins મિનિટે'
+        : 'Every ~$freqMins Minutes';
 
     return Center(
       child: ConstrainedBox(
@@ -145,7 +240,9 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      '${stops.length} Stations • $lineTitle Corridor',
+                      isGu
+                          ? '${stops.length} સ્ટેશન • $lineTitle કોરિડોર'
+                          : '${stops.length} Stations • $lineTitle Corridor',
                       style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
@@ -159,9 +256,9 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                       color: Colors.white12,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Text(
-                      'Every 8-10m',
-                      style: TextStyle(
+                    child: Text(
+                      shortFreqLabel,
+                      style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.accentTealLight,
@@ -204,7 +301,15 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                         ),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(14),
-                          onTap: () => _showStationDetailsSheet(context, stop, lineColor, lineTitle, provider),
+                          onTap: () => _showStationDetailsSheet(
+                            context,
+                            stop,
+                            lineColor,
+                            lineTitle,
+                            provider,
+                            operatingHours: operatingHours,
+                            frequencyLabel: fullFreqLabel,
+                          ),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                             child: Row(
@@ -258,26 +363,39 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                                 PopupMenuButton<String>(
                                   icon: const Icon(Icons.more_vert_rounded, size: 20),
                                   onSelected: (value) {
+                                    final dispName = stop.displayName(gujarati: isGu);
                                     if (value == 'from') {
                                       provider.setFromStop(stop);
                                       ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(content: Text('Set "${stop.name}" as Starting Point')),
+                                        SnackBar(
+                                          content: Text(
+                                            isGu
+                                                ? '"$dispName" પ્રસ્થાન સ્ટોપ તરીકે સેટ થયું'
+                                                : 'Set "${stop.name}" as Starting Point',
+                                          ),
+                                        ),
                                       );
                                     } else if (value == 'to') {
                                       provider.setToStop(stop);
                                       ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(content: Text('Set "${stop.name}" as Destination')),
+                                        SnackBar(
+                                          content: Text(
+                                            isGu
+                                                ? '"$dispName" ગંતવ્ય તરીકે સેટ થયું'
+                                                : 'Set "${stop.name}" as Destination',
+                                          ),
+                                        ),
                                       );
                                     }
                                   },
                                   itemBuilder: (context) => [
-                                    const PopupMenuItem(
+                                    PopupMenuItem(
                                       value: 'from',
-                                      child: Text('Set as From (Start)'),
+                                      child: Text(AppTranslations.get('set_as_starting_point')),
                                     ),
-                                    const PopupMenuItem(
+                                    PopupMenuItem(
                                       value: 'to',
-                                      child: Text('Set as To (Destination)'),
+                                      child: Text(AppTranslations.get('set_as_destination')),
                                     ),
                                   ],
                                 ),
@@ -302,14 +420,19 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
     StopModel stop,
     Color lineColor,
     String lineTitle,
-    TransitProvider provider,
-  ) {
+    TransitProvider provider, {
+    required String operatingHours,
+    required String frequencyLabel,
+  }) {
+    final isGu = provider.isGujarati;
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
+        final primaryName = stop.displayName(gujarati: isGu);
+        final secondaryName = stop.secondaryName(gujarati: isGu);
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -333,12 +456,12 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            stop.name,
+                            primaryName,
                             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
                           ),
-                          if (stop.gujaratiName != null)
+                          if (secondaryName != null && secondaryName != primaryName)
                             Text(
-                              stop.gujaratiName!,
+                              secondaryName,
                               style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
                             ),
                         ],
@@ -356,15 +479,15 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                     Expanded(
                       child: _buildInfoTile(
                         Icons.schedule_rounded,
-                        'OPERATING HOURS',
-                        '06:20 AM - 10:00 PM',
+                        AppTranslations.get('operating_hours_cap'),
+                        operatingHours,
                       ),
                     ),
                     Expanded(
                       child: _buildInfoTile(
                         Icons.speed_rounded,
-                        'PEAK FREQUENCY',
-                        'Every 8 Minutes',
+                        AppTranslations.get('peak_frequency_cap'),
+                        frequencyLabel,
                       ),
                     ),
                   ],
@@ -375,13 +498,13 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: AppTheme.softTealCardDecoration(radius: 10),
                     child: Row(
-                      children: const [
-                        Icon(Icons.swap_calls_rounded, size: 18, color: AppTheme.accentTealDark),
-                        SizedBox(width: 8),
+                      children: [
+                        const Icon(Icons.swap_calls_rounded, size: 18, color: AppTheme.accentTealDark),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Major Transit Interchange (Connects Metro, BRTS & AMTS)',
-                            style: TextStyle(
+                            AppTranslations.get('major_interchange_desc'),
+                            style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
                               color: AppTheme.accentTealDark,
@@ -403,18 +526,27 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                           backgroundColor: AppTheme.cloudSurface,
                           foregroundColor: AppTheme.obsidian,
                           elevation: 0,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         onPressed: () {
                           provider.setFromStop(stop);
                           Navigator.pop(ctx);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Starting Point: ${stop.name}')),
+                            SnackBar(
+                              content: Text(
+                                '${AppTranslations.get('starting_point')}: $primaryName',
+                              ),
+                            ),
                           );
                         },
                         icon: const Icon(Icons.trip_origin_rounded, size: 18, color: AppTheme.accentTeal),
-                        label: const Text('SET AS START'),
+                        label: Text(
+                          AppTranslations.get('set_as_start_cap'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -424,18 +556,27 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                           backgroundColor: AppTheme.obsidian,
                           foregroundColor: Colors.white,
                           elevation: 0,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         onPressed: () {
                           provider.setToStop(stop);
                           Navigator.pop(ctx);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Destination: ${stop.name}')),
+                            SnackBar(
+                              content: Text(
+                                '${AppTranslations.get('destination')}: $primaryName',
+                              ),
+                            ),
                           );
                         },
                         icon: const Icon(Icons.location_on_rounded, size: 18),
-                        label: const Text('SET AS DEST'),
+                        label: Text(
+                          AppTranslations.get('set_as_dest_cap'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ),
                   ],
@@ -454,19 +595,21 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
       children: [
         Icon(icon, size: 18, color: Colors.grey.shade600),
         const SizedBox(width: 8),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.grey.shade500),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              value,
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-            ),
-          ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.grey.shade500),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
         ),
       ],
     );

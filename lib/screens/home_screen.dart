@@ -142,7 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.info_outline_rounded, color: Color(0xFF0F172A)),
-            tooltip: 'About',
+            tooltip: AppTranslations.get('about'),
             onPressed: () => _showAboutDialog(context),
           ),
         ],
@@ -567,7 +567,7 @@ class _HomeScreenState extends State<HomeScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('OK'),
+                child: Text(AppTranslations.get('ok')),
               ),
             ],
           );

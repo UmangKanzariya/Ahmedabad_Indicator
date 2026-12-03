@@ -9,6 +9,7 @@ import '../models/stop_model.dart';
 import '../models/nearby_stop_item.dart';
 import '../providers/transit_provider.dart';
 import '../services/user_location.dart';
+import '../utils/localized_context.dart';
 import '../utils/map_launcher.dart';
 import 'transit_badge.dart';
 
@@ -87,13 +88,21 @@ class _NearMeSheetState extends State<NearMeSheet> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TransitProvider>();
+    final isGu = provider.isGujarati;
     final nearbyStops = provider.nearbyStops;
     final isLoading = provider.isLoadingNearby;
     final isFallback = _activeLocation == null &&
         (provider.currentUserLocation?.isFallback ?? false);
-    final locName = _activeLocation?.locationName ??
-        provider.currentUserLocation?.locationName ??
-        'Live GPS Location';
+    final rawLocName = _activeLocation?.locationName ??
+        provider.currentUserLocation?.locationName;
+    final String locName;
+    if (rawLocName == null || rawLocName == 'Live GPS Location' || rawLocName == 'Live Device GPS' || rawLocName == 'Current Location') {
+      locName = isGu ? 'લાઇવ GPS લોકેશન' : (rawLocName ?? 'Live GPS Location');
+    } else if (isGu && rawLocName == UserLocation.fallback.locationName) {
+      locName = 'અમદાવાદ સેન્ટર (ઓલ્ડ હાઇકોર્ટ)';
+    } else {
+      locName = rawLocName;
+    }
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.80,
@@ -289,13 +298,7 @@ class _NearMeSheetState extends State<NearMeSheet> {
             child: Row(
               children: TransitType.values.map((type) {
                 final isSelected = _filter == type;
-                final label = type == TransitType.all
-                    ? AppTranslations.get('all_filter')
-                    : (type == TransitType.metro
-                        ? AppTranslations.get('metro')
-                        : (type == TransitType.brts
-                            ? AppTranslations.get('brts')
-                            : AppTranslations.get('amts')));
+                final label = type.localizedName(gujarati: isGu);
 
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
@@ -365,10 +368,12 @@ class _NearMeSheetState extends State<NearMeSheet> {
                                       color: AppTheme.obsidian),
                                 ),
                                 const SizedBox(height: 6),
-                                const Text(
-                                  'Try enabling GPS or selecting a transit mode above.',
+                                Text(
+                                  isGu
+                                      ? 'GPS ચાલુ કરો અથવા ઉપરથી પરિવહન મોડ પસંદ કરો.'
+                                      : 'Try enabling GPS or selecting a transit mode above.',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(
+                                  style: const TextStyle(
                                       fontSize: 13, color: AppTheme.textSecondary),
                                 ),
                               ],
@@ -412,6 +417,7 @@ class _NearMeSheetState extends State<NearMeSheet> {
   }
 
   Widget _buildStopCard(BuildContext context, NearbyStopItem item) {
+    final isGu = watchIsGujarati(context);
     final stop = item.stop;
 
     return Container(
@@ -472,7 +478,9 @@ class _NearMeSheetState extends State<NearMeSheet> {
                           size: 13, color: AppTheme.accentTealDark),
                       const SizedBox(width: 3),
                       Text(
-                        '${item.formattedDistance} • ${item.walkingMinutes}m',
+                        isGu
+                            ? '${item.formattedDistance} • ${item.walkingMinutes} મિનિટ'
+                            : '${item.formattedDistance} • ${item.walkingMinutes}m',
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,

@@ -72,13 +72,15 @@ class FareConfig {
     titleGu: 'બીઆરટીએસ જનમાર્ગ',
     subtitleEn: 'Dedicated corridor air-conditioned / e-bus fare',
     subtitleGu: 'ડેડિકેટેડ કોરિડોર એસી અને ઇ-બસ ભાડા દરો',
-    notesEn: 'Janmitra Card and QR ticketing available at stations.',
-    notesGu: 'જનમિત્ર કાર્ડ અને ક્યુઆર ટિકિટિંગ ઉપલબ્ધ છે.',
+    notesEn: 'GTFS Janmarg Adult chart. Janmitra Card & QR ticketing at stations; ₹50 Airport Express flat fare applies separately.',
+    notesGu: 'GTFS જનમાર્ગ પુખ્ત ભાડા દરો. સ્ટેશનો પર જનમિત્ર કાર્ડ અને QR ટિકિટ ઉપલબ્ધ; એરપોર્ટ એક્સપ્રેસ પર ₹૫૦ અલગ લાગુ.',
     tiers: [
-      FareTier(maxStops: 3, fare: 4.0, labelEn: '1 - 3 Stops (0 - 3 km)', labelGu: '૧ - ૩ સ્ટોપ (૦ - ૩ કિમી)'),
-      FareTier(maxStops: 8, fare: 9.0, labelEn: '4 - 8 Stops (4 - 8 km)', labelGu: '૪ - ૮ સ્ટોપ (૪ - ૮ કિમી)'),
-      FareTier(maxStops: 14, fare: 14.0, labelEn: '9 - 14 Stops (9 - 14 km)', labelGu: '૯ - ૧૪ સ્ટોપ (૯ - ૧૪ કિમી)'),
-      FareTier(maxStops: 999, fare: 22.0, labelEn: '15+ Stops (15+ km)', labelGu: '૧૫+ સ્ટોપ (૧૫+ કિમી)'),
+      FareTier(maxStops: 4, fare: 5.0, labelEn: '1 - 4 Stops', labelGu: '૧ - ૪ સ્ટોપ'),
+      FareTier(maxStops: 7, fare: 10.0, labelEn: '5 - 7 Stops', labelGu: '૫ - ૭ સ્ટોપ'),
+      FareTier(maxStops: 12, fare: 15.0, labelEn: '8 - 12 Stops', labelGu: '૮ - ૧૨ સ્ટોપ'),
+      FareTier(maxStops: 22, fare: 20.0, labelEn: '13 - 22 Stops', labelGu: '૧૩ - ૨૨ સ્ટોપ'),
+      FareTier(maxStops: 39, fare: 25.0, labelEn: '23 - 39 Stops', labelGu: '૨૩ - ૩૯ સ્ટોપ'),
+      FareTier(maxStops: 999, fare: 30.0, labelEn: '40+ Stops', labelGu: '૪૦+ સ્ટોપ'),
     ],
   );
 

@@ -5,6 +5,7 @@ import '../core/constants.dart';
 import '../core/app_translations.dart';
 import '../data/local_database.dart';
 import '../models/stop_model.dart';
+import '../utils/localized_context.dart';
 import '../widgets/transit_badge.dart';
 
 class StopPickerScreen extends StatefulWidget {
@@ -80,6 +81,8 @@ class _StopPickerScreenState extends State<StopPickerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isGu = watchIsGujarati(context);
+
     return Scaffold(
       backgroundColor: AppTheme.canvasBackground,
       appBar: AppBar(
@@ -143,13 +146,10 @@ class _StopPickerScreenState extends State<StopPickerScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                     child: Row(
                       children: [
-                        _buildFilterChip(TransitType.all, AppTranslations.get('all_transit')),
-                        const SizedBox(width: 8),
-                        _buildFilterChip(TransitType.metro, AppTranslations.get('metro')),
-                        const SizedBox(width: 8),
-                        _buildFilterChip(TransitType.brts, AppTranslations.get('brts')),
-                        const SizedBox(width: 8),
-                        _buildFilterChip(TransitType.amts, AppTranslations.get('amts')),
+                        for (final type in TransitType.values) ...[
+                          if (type != TransitType.values.first) const SizedBox(width: 8),
+                          _buildFilterChip(type, type.localizedName(gujarati: isGu)),
+                        ],
                       ],
                     ),
                   ),
@@ -171,7 +171,10 @@ class _StopPickerScreenState extends State<StopPickerScreen> {
                                       size: 48, color: AppTheme.textMuted),
                                   const SizedBox(height: 12),
                                   Text(
-                                    'No stops found matching "${_searchController.text}"',
+                                    isGu
+                                        ? '"${_searchController.text}" માટે કોઈ સ્ટોપ મળ્યો નથી'
+                                        : 'No stops found matching "${_searchController.text}"',
+                                    textAlign: TextAlign.center,
                                     style: const TextStyle(
                                         color: AppTheme.textSecondary, fontSize: 15),
                                   ),
@@ -192,7 +195,6 @@ class _StopPickerScreenState extends State<StopPickerScreen> {
                                 ),
                                 itemBuilder: (context, index) {
                                   final stop = _stops[index];
-                                  final isGu = AppTranslations.isGujarati;
                                   final secondary = stop.secondaryName(gujarati: isGu);
                                   final modeColor = stop.transitType.color;
 

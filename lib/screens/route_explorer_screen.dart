@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
+import '../core/app_translations.dart';
 import '../core/constants.dart';
 import '../data/local_database.dart';
 import '../models/route_model.dart';
+import '../utils/localized_context.dart';
+import '../utils/route_search_helper.dart';
 import 'route_timetable_screen.dart';
 
 class RouteExplorerScreen extends StatefulWidget {
@@ -91,48 +94,12 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
   }
 
   void _applyFilterImmediate() {
-    final query = _searchController.text.trim().toLowerCase();
-    final queryAlphaNum = query.replaceAll(RegExp(r'[^a-z0-9]'), '');
-
-    List<RouteModel> list = _allRoutes;
-    if (_selectedType != TransitType.all) {
-      list = list.where((r) => r.transitType == _selectedType).toList();
-    }
-
-    if (query.isNotEmpty) {
-      list = list.where((r) {
-        final matchesNum = r.routeNumberLower.contains(query) ||
-            r.displayNumber.toLowerCase().contains(query) ||
-            (queryAlphaNum.isNotEmpty &&
-                (r.routeNumberAlphaNum.contains(queryAlphaNum) ||
-                    r.displayAlphaNum.contains(queryAlphaNum)));
-        final matchesName = r.routeNameLower.contains(query);
-        final matchesOrigin = r.originLower.contains(query);
-        final matchesDest = r.destinationLower.contains(query);
-
-        return matchesNum || matchesName || matchesOrigin || matchesDest;
-      }).toList();
-
-      // Priority sort: exact display match > prefix display match > alphabetical
-      if (queryAlphaNum.isNotEmpty) {
-        list.sort((a, b) {
-          final aClean = a.displayAlphaNum;
-          final bClean = b.displayAlphaNum;
-
-          final aExact = aClean == queryAlphaNum;
-          final bExact = bClean == queryAlphaNum;
-          if (aExact && !bExact) return -1;
-          if (!aExact && bExact) return 1;
-
-          final aStarts = aClean.startsWith(queryAlphaNum);
-          final bStarts = bClean.startsWith(queryAlphaNum);
-          if (aStarts && !bStarts) return -1;
-          if (!aStarts && bStarts) return 1;
-
-          return a.routeNumber.compareTo(b.routeNumber);
-        });
-      }
-    }
+    final list = RouteSearchHelper.search(
+      _allRoutes,
+      _searchController.text,
+      transitType: _selectedType,
+      stopsById: LocalDatabase.instance.stopsById,
+    );
 
     setState(() {
       _filteredRoutes = list;
@@ -154,9 +121,11 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isGu = watchIsGujarati(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Route & Bus Explorer'),
+        title: Text(AppTranslations.get('route_explorer_title')),
         elevation: 0,
       ),
       body: GestureDetector(
@@ -191,7 +160,7 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
                       style: const TextStyle(fontSize: 15, color: Color(0xFF0F172A), fontWeight: FontWeight.w600),
                       onChanged: (_) => _onSearchChanged(),
                       decoration: InputDecoration(
-                        hintText: 'Search bus no. or area (e.g. 16D, 101, Bopal)...',
+                        hintText: AppTranslations.get('route_explorer_hint'),
                         hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13.5),
                         prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF64748B)),
                         suffixIcon: _searchController.text.isNotEmpty
@@ -259,7 +228,7 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
                                     ),
                                     const SizedBox(width: 5),
                                     Text(
-                                      '${type.displayName} ($count)',
+                                      '${type.localizedName(gujarati: isGu)} ($count)',
                                       style: TextStyle(
                                         color: isSelected ? Colors.white : AppTheme.obsidian,
                                         fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
@@ -284,12 +253,18 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
                 color: AppTheme.canvasBackground,
                 child: Row(
                   children: [
-                    Text(
-                      'Showing ${_filteredRoutes.length} of $_allCount routes',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
+                    Expanded(
+                      child: Text(
+                        isGu
+                            ? '$_allCount માંથી ${_filteredRoutes.length} રૂટ'
+                            : 'Showing ${_filteredRoutes.length} of $_allCount routes',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    const Spacer(),
-                    if (_searchController.text.isNotEmpty || _selectedType != TransitType.all)
+                    if (_searchController.text.isNotEmpty || _selectedType != TransitType.all) ...[
+                      const SizedBox(width: 8),
                       InkWell(
                         onTap: () {
                           setState(() {
@@ -298,15 +273,16 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
                           });
                           _applyFilterImmediate();
                         },
-                        child: const Text(
-                          'Reset',
-                          style: TextStyle(
+                        child: Text(
+                          AppTranslations.get('reset'),
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
                             color: AppTheme.accentTealDark,
                           ),
                         ),
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -316,7 +292,7 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
                 child: _isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : _filteredRoutes.isEmpty
-                        ? _buildEmptyState()
+                        ? _buildEmptyState(isGu)
                         : ListView.builder(
                             controller: _scrollController,
                             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -324,7 +300,7 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             itemBuilder: (context, index) {
                               final route = _filteredRoutes[index];
-                              return _buildRouteItem(route);
+                              return _buildRouteItem(route, isGu);
                             },
                           ),
               ),
@@ -337,7 +313,7 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
           ? FloatingActionButton.small(
               backgroundColor: const Color(0xFF0F172A),
               foregroundColor: Colors.white,
-              tooltip: 'Back to top',
+              tooltip: AppTranslations.get('back_to_top'),
               onPressed: () {
                 _scrollController.animateTo(
                   0,
@@ -351,17 +327,34 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
     );
   }
 
-  Widget _buildRouteItem(RouteModel route) {
+  Widget _buildRouteItem(RouteModel route, bool isGu) {
     final bool isSparse =
         route.averageFrequencyMins <= 0 && route.hasExplicitSchedule;
     final String cadenceLabel;
     if (isSparse) {
-      cadenceLabel = '${route.totalDailyScheduledTrips} trips/day';
+      cadenceLabel = isGu
+          ? 'દિવસમાં ${route.totalDailyScheduledTrips} ટ્રિપ'
+          : '${route.totalDailyScheduledTrips} trips/day';
     } else if (route.averageFrequencyMins > 0) {
-      cadenceLabel = 'Every ${route.averageFrequencyMins} mins';
+      cadenceLabel = isGu
+          ? 'દર ${route.averageFrequencyMins} મિનિટે'
+          : 'Every ${route.averageFrequencyMins} mins';
     } else {
-      cadenceLabel = 'Scheduled';
+      cadenceLabel = AppTranslations.get('scheduled');
     }
+
+    final originText = RouteSearchHelper.endpointLabel(
+      route,
+      origin: true,
+      isGujarati: isGu,
+      stopsById: LocalDatabase.instance.stopsById,
+    );
+    final destText = RouteSearchHelper.endpointLabel(
+      route,
+      origin: false,
+      isGujarati: isGu,
+      stopsById: LocalDatabase.instance.stopsById,
+    );
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
@@ -371,7 +364,10 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => RouteTimetableScreen(route: route),
+              builder: (_) => RouteTimetableScreen(
+                route: route,
+                availableRoutes: _allRoutes,
+              ),
             ),
           );
         },
@@ -409,7 +405,7 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${route.origin} ⇄ ${route.destination}',
+                      '$originText ⇄ $destText',
                       style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,
@@ -440,7 +436,7 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
                           ),
                         ),
                         Text(
-                          '${route.stopIds.length} stops',
+                          '${route.stopIds.length} ${AppTranslations.get('stops')}',
                           style: const TextStyle(
                             fontSize: 11,
                             color: AppTheme.textSecondary,
@@ -461,7 +457,7 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(bool isGu) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -471,12 +467,14 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
             Icon(Icons.search_off_rounded, size: 54, color: Colors.grey.shade400),
             const SizedBox(height: 12),
             Text(
-              'No routes found',
+              AppTranslations.get('no_routes_found'),
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.grey.shade800),
             ),
             const SizedBox(height: 6),
             Text(
-              'No bus or metro routes match "${_searchController.text}".\nTry searching by route number (e.g. 16D, 101, 50) or station name.',
+              isGu
+                  ? '"${_searchController.text}" માટે કોઈ બસ કે મેટ્રો રૂટ મળ્યો નથી.\nરૂટ નંબર (દા.ત. 16D, 101, 50) અથવા સ્ટેશન નામથી શોધી જુઓ.'
+                  : 'No bus or metro routes match "${_searchController.text}".\nTry searching by route number (e.g. 16D, 101, 50) or station name.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
             ),
@@ -495,7 +493,7 @@ class _RouteExplorerScreenState extends State<RouteExplorerScreen> {
                 _applyFilterImmediate();
               },
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('View All Routes'),
+              label: Text(AppTranslations.get('view_all_routes_btn')),
             ),
           ],
         ),

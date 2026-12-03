@@ -10,20 +10,29 @@ import '../models/nearby_stop_item.dart';
 import '../models/nearby_direct_suggestion.dart';
 import '../models/ota_sync_models.dart';
 import '../services/location_service.dart';
+import '../services/language_prefs.dart';
 import '../services/ota_sync_service.dart';
 import '../services/user_location.dart';
 
 class TransitProvider extends ChangeNotifier {
   final LocalDatabase _db = LocalDatabase.instance;
   final OtaSyncService _otaService;
+  final Future<String?> Function() _loadSavedLanguage;
+  final Future<void> Function(String) _saveLanguage;
 
-  TransitProvider({OtaSyncService? otaService})
-      : _otaService = otaService ?? OtaSyncService.instance;
+  TransitProvider({
+    OtaSyncService? otaService,
+    Future<String?> Function()? loadSavedLanguage,
+    Future<void> Function(String)? saveLanguage,
+  })  : _otaService = otaService ?? OtaSyncService.instance,
+        _loadSavedLanguage = loadSavedLanguage ?? LanguagePrefs.loadLanguageCode,
+        _saveLanguage = saveLanguage ?? LanguagePrefs.saveLanguageCode;
 
   StopModel? _fromStop;
   StopModel? _toStop;
   TransitType _selectedTransitType = TransitType.all;
   AppLanguage _language = AppLanguage.en;
+  bool _hasExplicitLanguageChoice = false;
 
   List<StopModel> _allStops = [];
   List<Map<String, StopModel>> _recentSearches = [];
@@ -109,15 +118,39 @@ class TransitProvider extends ChangeNotifier {
   }
 
   void toggleLanguage() {
-    _language = _language == AppLanguage.en ? AppLanguage.gu : AppLanguage.en;
-    AppTranslations.currentLanguage = _language;
-    notifyListeners();
+    setLanguage(_language == AppLanguage.en ? AppLanguage.gu : AppLanguage.en);
   }
 
   void setLanguage(AppLanguage lang) {
+    _hasExplicitLanguageChoice = true;
     _language = lang;
     AppTranslations.currentLanguage = _language;
     notifyListeners();
+    unawaited(_persistLanguage(lang));
+  }
+
+  Future<void> _persistLanguage(AppLanguage lang) async {
+    try {
+      await _saveLanguage(lang.name);
+    } catch (e) {
+      debugPrint('Failed to persist language preference: $e');
+    }
+  }
+
+  Future<void> _restoreSavedLanguage() async {
+    try {
+      final savedCode = await _loadSavedLanguage();
+      if (_hasExplicitLanguageChoice || savedCode == null) return;
+      final restored = savedCode == AppLanguage.gu.name
+          ? AppLanguage.gu
+          : (savedCode == AppLanguage.en.name ? AppLanguage.en : null);
+      if (restored != null) {
+        _language = restored;
+        AppTranslations.currentLanguage = restored;
+      }
+    } catch (e) {
+      debugPrint('Failed to restore language preference: $e');
+    }
   }
 
   Future<void> initialize() async {
@@ -125,6 +158,7 @@ class TransitProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      await _restoreSavedLanguage();
       await _db.loadFullDataset(otaService: _otaService);
       _allStops = await _db.getAllStops();
       _recentSearches = await _db.getRecentSearches();

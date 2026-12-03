@@ -18,8 +18,74 @@ import '../models/nearby_direct_suggestion.dart';
 import '../models/ota_sync_models.dart';
 import '../services/routing_engine.dart';
 import '../services/ota_sync_service.dart';
+import '../utils/route_search_helper.dart';
 import '../utils/stop_search_helper.dart';
 import 'initial_data.dart';
+
+class _ParsedTransitDataset {
+  final List<StopModel> stops;
+  final List<RouteModel> routes;
+  final Map<String, StopModel> stopsById;
+  final Map<String, String> stopHubMap;
+  final String? dataVersion;
+  final String? lastUpdated;
+
+  const _ParsedTransitDataset({
+    required this.stops,
+    required this.routes,
+    required this.stopsById,
+    required this.stopHubMap,
+    this.dataVersion,
+    this.lastUpdated,
+  });
+}
+
+void _sortRoutesListByPriority(List<RouteModel> routes) {
+  const priority = {TransitType.metro: 0, TransitType.brts: 1, TransitType.amts: 2};
+  routes.sort((a, b) {
+    final pA = priority[a.transitType] ?? 3;
+    final pB = priority[b.transitType] ?? 3;
+    if (pA != pB) return pA.compareTo(pB);
+    return a.routeNumber.compareTo(b.routeNumber);
+  });
+}
+
+_ParsedTransitDataset _buildParsedDatasetFromMap(Map<String, dynamic> data) {
+  final rawStops = data['stops'] as List<dynamic>;
+  final rawRoutes = data['routes'] as List<dynamic>;
+
+  final stops = <StopModel>[];
+  final stopsById = <String, StopModel>{};
+  final stopHubMap = <String, String>{};
+
+  for (final s in rawStops) {
+    final stop = StopModel.fromMap(s as Map<String, dynamic>);
+    stops.add(stop);
+    stopsById[stop.id] = stop;
+    stopHubMap[stop.id] = HubResolver.resolveHubKey(stop);
+  }
+
+  final routes = <RouteModel>[];
+  for (final r in rawRoutes) {
+    routes.add(RouteModel.fromMap(r as Map<String, dynamic>));
+  }
+  _sortRoutesListByPriority(routes);
+
+  return _ParsedTransitDataset(
+    stops: stops,
+    routes: routes,
+    stopsById: stopsById,
+    stopHubMap: stopHubMap,
+    dataVersion: data['data_version']?.toString(),
+    lastUpdated: data['last_updated']?.toString(),
+  );
+}
+
+/// Top-level isolate entrypoint for off-UI-thread decoding and hub indexing.
+_ParsedTransitDataset _parseFullDatasetJsonIsolate(String rawJson) {
+  final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
+  return _buildParsedDatasetFromMap(decoded);
+}
 
 class LocalDatabase {
   static final LocalDatabase instance = LocalDatabase._init();
@@ -39,11 +105,7 @@ class LocalDatabase {
   bool get isUsingOtaData => _isUsingOtaData;
   int get stopsCount => _allInMemoryStops.length;
   int get routesCount => _allInMemoryRoutes.length;
-  final List<StopModel> _allInMemoryStops = [
-    ...InitialData.metroStations,
-    ...InitialData.brtsStations,
-    ...InitialData.amtsStations,
-  ];
+  final List<StopModel> _allInMemoryStops = _initialSeedStops();
   final List<RouteModel> _allInMemoryRoutes = [
     ...InitialData.initialRoutes,
   ];
@@ -57,10 +119,17 @@ class LocalDatabase {
 
   final List<Map<String, StopModel>> _inMemoryRecentSearches = [];
   final List<FavoriteTrip> _inMemoryFavorites = [];
+  final Map<String, String> _inMemorySettings = {};
 
   LocalDatabase._init() {
     _rebuildFastIndices();
   }
+
+  static List<StopModel> _initialSeedStops() => [
+        ...InitialData.metroStations,
+        ...InitialData.brtsStations,
+        ...InitialData.amtsStations,
+      ];
 
   void _rebuildFastIndices() {
     _stopsById.clear();
@@ -72,38 +141,23 @@ class LocalDatabase {
     _cachedPopularRouteNumbers.clear();
   }
 
-  void _sortRoutesByPriority() {
-    const priority = {TransitType.metro: 0, TransitType.brts: 1, TransitType.amts: 2};
-    _allInMemoryRoutes.sort((a, b) {
-      final pA = priority[a.transitType] ?? 3;
-      final pB = priority[b.transitType] ?? 3;
-      if (pA != pB) return pA.compareTo(pB);
-      return a.routeNumber.compareTo(b.routeNumber);
-    });
-  }
+  void _applyDatasetResult(
+    _ParsedTransitDataset parsed, {
+    OtaMetadata? otaMetadata,
+  }) {
+    _allInMemoryStops
+      ..clear()
+      ..addAll(parsed.stops);
+    _stopsById
+      ..clear()
+      ..addAll(parsed.stopsById);
+    _stopHubMap
+      ..clear()
+      ..addAll(parsed.stopHubMap);
+    _allInMemoryRoutes
+      ..clear()
+      ..addAll(parsed.routes);
 
-  /// Applies a validated JSON dataset (from bundled assets or OTA cache) and rebuilds indices.
-  void _applyParsedDataset(Map<String, dynamic> data, {OtaMetadata? otaMetadata}) {
-    final rawStops = data['stops'] as List<dynamic>;
-    final rawRoutes = data['routes'] as List<dynamic>;
-
-    _allInMemoryStops.clear();
-    _stopsById.clear();
-    _stopHubMap.clear();
-
-    for (var s in rawStops) {
-      final stop = StopModel.fromMap(s as Map<String, dynamic>);
-      _allInMemoryStops.add(stop);
-      _stopsById[stop.id] = stop;
-      _stopHubMap[stop.id] = HubResolver.resolveHubKey(stop);
-    }
-
-    _allInMemoryRoutes.clear();
-    for (var r in rawRoutes) {
-      _allInMemoryRoutes.add(RouteModel.fromMap(r as Map<String, dynamic>));
-    }
-
-    _sortRoutesByPriority();
     _cachedPopularRouteNumbers.clear();
     _isFullDatasetLoaded = true;
 
@@ -111,21 +165,29 @@ class LocalDatabase {
       _activeDataVersion = otaMetadata.activeVersion;
       _activeDataLabel = otaMetadata.label.isNotEmpty
           ? otaMetadata.label
-          : (data['data_version']?.toString() ?? OtaConfig.bundledDataLabel);
+          : (parsed.dataVersion ?? OtaConfig.bundledDataLabel);
       _activeDataLabelGu = otaMetadata.labelGu.isNotEmpty
           ? otaMetadata.labelGu
           : _activeDataLabel;
       _activeLastUpdated = otaMetadata.lastUpdated.isNotEmpty
           ? otaMetadata.lastUpdated
-          : (data['last_updated']?.toString() ?? OtaConfig.bundledLastUpdated);
+          : (parsed.lastUpdated ?? OtaConfig.bundledLastUpdated);
       _isUsingOtaData = true;
     } else {
       _activeDataVersion = OtaConfig.bundledDataVersion;
-      _activeDataLabel = data['data_version']?.toString() ?? OtaConfig.bundledDataLabel;
+      _activeDataLabel = parsed.dataVersion ?? OtaConfig.bundledDataLabel;
       _activeDataLabelGu = OtaConfig.bundledDataLabelGu;
-      _activeLastUpdated = data['last_updated']?.toString() ?? OtaConfig.bundledLastUpdated;
+      _activeLastUpdated = parsed.lastUpdated ?? OtaConfig.bundledLastUpdated;
       _isUsingOtaData = false;
     }
+  }
+
+  /// Applies a validated JSON dataset (from bundled assets or OTA cache) and rebuilds indices.
+  void _applyParsedDataset(Map<String, dynamic> data, {OtaMetadata? otaMetadata}) {
+    _applyDatasetResult(
+      _buildParsedDatasetFromMap(data),
+      otaMetadata: otaMetadata,
+    );
   }
 
   /// Hot-swaps an active OTA update into memory immediately with zero app restart needed.
@@ -143,28 +205,26 @@ class LocalDatabase {
       final syncService = otaService ?? OtaSyncService.instance;
       final cachedOta = await syncService.loadCachedDatasetIfValid();
       if (cachedOta != null) {
-        _applyParsedDataset(cachedOta.data, otaMetadata: cachedOta.metadata);
+        final parsedOta = await compute(_buildParsedDatasetFromMap, cachedOta.data);
+        _applyDatasetResult(parsedOta, otaMetadata: cachedOta.metadata);
         debugPrint(
           'Loaded ${_allInMemoryStops.length} stops and ${_allInMemoryRoutes.length} routes from cached OTA v${cachedOta.metadata.activeVersion}!',
         );
         return;
       }
 
-      // 2. Fallback to bundled APK asset dataset
+      // 2. Fallback to bundled APK asset dataset parsed off the UI thread via compute()
       final jsonStr = await rootBundle.loadString('assets/data/transit_full.json');
-      final data = jsonDecode(jsonStr) as Map<String, dynamic>;
-      _applyParsedDataset(data);
+      final parsed = await compute(_parseFullDatasetJsonIsolate, jsonStr);
+      _applyDatasetResult(parsed);
       debugPrint('Loaded ${_allInMemoryStops.length} stops and ${_allInMemoryRoutes.length} routes from bundled GTFS dataset!');
     } catch (e) {
       debugPrint('Error loading full dataset: $e');
       debugPrint('Note: using initial seed data ($e)');
       if (_allInMemoryStops.isEmpty) {
-        _allInMemoryStops.addAll([
-          ...InitialData.metroStations,
-          ...InitialData.brtsStations,
-          ...InitialData.amtsStations,
-        ]);
+        _allInMemoryStops.addAll(_initialSeedStops());
         _allInMemoryRoutes.addAll(InitialData.initialRoutes);
+        _sortRoutesListByPriority(_allInMemoryRoutes);
         _rebuildFastIndices();
       }
     }
@@ -177,15 +237,13 @@ class LocalDatabase {
     _activeDataLabelGu = OtaConfig.bundledDataLabelGu;
     _activeLastUpdated = OtaConfig.bundledLastUpdated;
     _isUsingOtaData = false;
-    _allInMemoryStops.clear();
-    _allInMemoryStops.addAll([
-      ...InitialData.metroStations,
-      ...InitialData.brtsStations,
-      ...InitialData.amtsStations,
-    ]);
-    _allInMemoryRoutes.clear();
-    _allInMemoryRoutes.addAll(InitialData.initialRoutes);
-    _sortRoutesByPriority();
+    _allInMemoryStops
+      ..clear()
+      ..addAll(_initialSeedStops());
+    _allInMemoryRoutes
+      ..clear()
+      ..addAll(InitialData.initialRoutes);
+    _sortRoutesListByPriority(_allInMemoryRoutes);
     _rebuildFastIndices();
   }
 
@@ -212,7 +270,7 @@ class LocalDatabase {
 
     return await openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: _createDB,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 3) {
@@ -221,6 +279,11 @@ class LocalDatabase {
               await db.execute('ALTER TABLE routes ADD COLUMN $col TEXT');
             } catch (_) {}
           }
+        }
+        if (oldVersion < 4) {
+          try {
+            await db.execute('ALTER TABLE routes ADD COLUMN return_stop_ids_csv TEXT');
+          } catch (_) {}
         }
         await _seedData(db);
       },
@@ -232,6 +295,12 @@ class LocalDatabase {
             from_stop_id TEXT NOT NULL,
             to_stop_id TEXT NOT NULL,
             timestamp INTEGER NOT NULL
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS app_settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
           )
         ''');
       },
@@ -261,6 +330,7 @@ class LocalDatabase {
         origin TEXT NOT NULL,
         destination TEXT NOT NULL,
         stop_ids_csv TEXT NOT NULL,
+        return_stop_ids_csv TEXT,
         average_frequency_mins INTEGER DEFAULT 10,
         operating_hours TEXT,
         departures_forward_csv TEXT,
@@ -287,15 +357,35 @@ class LocalDatabase {
       )
     ''');
 
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS app_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
+
     await _seedData(db);
+  }
+
+  @visibleForTesting
+  Future<Database> createIsolatedDatabaseForTest() async {
+    sqfliteFfiInit();
+    return await databaseFactoryFfi.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 4,
+        onCreate: _createDB,
+      ),
+    );
   }
 
   Future<void> _seedData(Database db) async {
     final batch = db.batch();
-    for (var stop in _allInMemoryStops) {
+    // Seed consistent compact InitialData fallback tables; full 3,258+ dataset lives in RAM via compute().
+    for (final stop in _initialSeedStops()) {
       batch.insert('stops', stop.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
     }
-    for (var route in InitialData.initialRoutes) {
+    for (final route in InitialData.initialRoutes) {
       batch.insert('routes', route.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
     }
     await batch.commit(noResult: true);
@@ -453,10 +543,7 @@ class LocalDatabase {
   }
 
   // ROUTES QUERIES
-  Future<List<RouteModel>> getAllRoutes({TransitType transitType = TransitType.all}) async {
-    if (_allInMemoryRoutes.isEmpty) {
-      await loadFullDataset();
-    }
+  List<RouteModel> getAllRoutesImmediate({TransitType transitType = TransitType.all}) {
     final routes = _allInMemoryRoutes.isNotEmpty ? _allInMemoryRoutes : InitialData.initialRoutes;
     if (transitType == TransitType.all) {
       return List<RouteModel>.from(routes);
@@ -464,56 +551,29 @@ class LocalDatabase {
     return routes.where((r) => r.transitType == transitType).toList();
   }
 
+  Future<List<RouteModel>> getAllRoutes({TransitType transitType = TransitType.all}) async {
+    if (_allInMemoryRoutes.isEmpty) {
+      await loadFullDataset();
+    }
+    return getAllRoutesImmediate(transitType: transitType);
+  }
+
   Future<List<RouteModel>> searchRoutesByQuery(String query, {TransitType transitType = TransitType.all}) async {
     if (_allInMemoryRoutes.isEmpty) {
       await loadFullDataset();
     }
-    final cleanQuery = query.trim().toLowerCase();
     final all = await getAllRoutes(transitType: transitType);
-    if (cleanQuery.isEmpty) return all;
-
-    final queryAlphaNum = cleanQuery.replaceAll(RegExp(r'[^a-z0-9]'), '');
-
-    final results = all.where((r) {
-      final matchesNum = r.routeNumberLower.contains(cleanQuery) ||
-          r.displayNumber.toLowerCase().contains(cleanQuery) ||
-          (queryAlphaNum.isNotEmpty && (r.routeNumberAlphaNum.contains(queryAlphaNum) || r.displayAlphaNum.contains(queryAlphaNum)));
-      final matchesName = r.routeNameLower.contains(cleanQuery);
-      final matchesOrigin = r.originLower.contains(cleanQuery);
-      final matchesDest = r.destinationLower.contains(cleanQuery);
-
-      return matchesNum || matchesName || matchesOrigin || matchesDest;
-    }).toList();
-
-    // Priority sorting:
-    // 1. Exact match on clean display number (e.g. user typed "16D" -> "16D" first)
-    // 2. Prefix match on clean display number (e.g. user typed "16" -> "16D", "16E" before "116")
-    // 3. Alphabetical / numeric order
-    if (queryAlphaNum.isNotEmpty) {
-      results.sort((a, b) {
-        final aClean = a.displayAlphaNum;
-        final bClean = b.displayAlphaNum;
-
-        final aExact = aClean == queryAlphaNum;
-        final bExact = bClean == queryAlphaNum;
-        if (aExact && !bExact) return -1;
-        if (!aExact && bExact) return 1;
-
-        final aStarts = aClean.startsWith(queryAlphaNum);
-        final bStarts = bClean.startsWith(queryAlphaNum);
-        if (aStarts && !bStarts) return -1;
-        if (!aStarts && bStarts) return 1;
-
-        return a.routeNumber.compareTo(b.routeNumber);
-      });
-    }
-
-    return results;
+    return RouteSearchHelper.search(
+      all,
+      query,
+      transitType: transitType,
+      stopsById: _stopsById,
+    );
   }
 
-  Future<List<StopModel>> getStopsForRoute(RouteModel route) async {
+  Future<List<StopModel>> getStopsForRoute(RouteModel route, {bool reversed = false}) async {
     final List<StopModel> result = [];
-    for (var sid in route.stopIds) {
+    for (var sid in route.stopIdsForDirection(reversed: reversed)) {
       final stop = _stopsById[sid];
       if (stop != null) {
         result.add(stop);
@@ -681,6 +741,47 @@ class LocalDatabase {
     } catch (e) {
       debugPrint('DB error (isFavorite): $e');
       return false;
+    }
+  }
+
+  Future<String?> getAppSetting(String key) async {
+    final db = await database;
+    if (db == null) {
+      return _inMemorySettings[key];
+    }
+    try {
+      final rows = await db.query(
+        'app_settings',
+        where: 'key = ?',
+        whereArgs: [key],
+        limit: 1,
+      );
+      if (rows.isNotEmpty) {
+        final val = rows.first['value']?.toString();
+        if (val != null) {
+          _inMemorySettings[key] = val;
+        }
+        return val;
+      }
+    } catch (e) {
+      debugPrint('DB error (getAppSetting): $e');
+    }
+    return _inMemorySettings[key];
+  }
+
+  Future<void> setAppSetting(String key, String value) async {
+    _inMemorySettings[key] = value;
+    final db = await database;
+    if (db != null) {
+      try {
+        await db.insert(
+          'app_settings',
+          {'key': key, 'value': value},
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      } catch (e) {
+        debugPrint('DB error (setAppSetting): $e');
+      }
     }
   }
 

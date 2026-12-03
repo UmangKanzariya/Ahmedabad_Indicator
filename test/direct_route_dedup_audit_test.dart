@@ -48,9 +48,25 @@ void main() {
           .toList();
 
       expect(direct40_2.length, 1);
-      expect(direct40_2.first.totalStopsCount, 28);
+      // Northbound Sarkhej -> Gota Gam serves 32 real GTFS stops (while southbound serves 28)
+      expect(direct40_2.first.totalStopsCount, 32);
       expect(plans.first.tag, TripTag.fastest);
-      expect(plans.first.totalStopsCount, lessThanOrEqualTo(28));
+      expect(plans.first.totalStopsCount, lessThanOrEqualTo(32));
+
+      // Verify asymmetric southbound direction Gota Gam -> Sarkhej still uses 28 stops
+      final reversePlans = RoutingEngine.findTripPlans(
+        origin: dest,
+        destination: origin,
+        allRoutes: allRoutes,
+        allStops: allStops,
+        precomputedStopsMap: stopsMap,
+        precomputedHubMap: hubMap,
+      );
+      final reverse40_2 = reversePlans
+          .where((p) => p.isDirect && p.legs.first.routeNumber == 'AMTS 40/2')
+          .toList();
+      expect(reverse40_2.length, 1);
+      expect(reverse40_2.first.totalStopsCount, 28);
     });
 
     test('Sardarbag -> Yogeshwar Apartment keeps only exact destination match for AMTS 34/5', () {

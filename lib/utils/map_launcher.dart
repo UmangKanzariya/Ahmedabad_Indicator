@@ -33,8 +33,9 @@ class TransferGuidance {
     required StopModel alightStop,
     required StopModel boardStop,
     DateTime? now,
+    int? waitMinutesOverride,
   }) {
-    final waitMins = TransitSpeedConfig.transferBufferMin(now);
+    final waitMins = waitMinutesOverride ?? TransitSpeedConfig.transferBufferMin(now);
 
     if (alightStop.id == boardStop.id) {
       return TransferGuidance(
@@ -81,7 +82,7 @@ class TransferGuidance {
     }
 
     if (distMeters != null) {
-      walkMins = (distMeters / 83.0).round().clamp(1, 15);
+      walkMins = math.max(1, (distMeters / 83.0).round());
     }
 
     return TransferGuidance(
@@ -267,7 +268,8 @@ class TripShareHelper {
       final leg = plan.legs[i];
       final bName = leg.fromStop.displayName(gujarati: isGujarati);
       final aName = leg.toStop.displayName(gujarati: isGujarati);
-      final mode = '${leg.transitType.badgeText} ${leg.displayNumber}';
+      final mode =
+          '${leg.transitType.localizedBadgeText(gujarati: isGujarati)} ${leg.displayNumber}';
       if (isGujarati) {
         buf.writeln('${i + 1}. *$mode*: $bName ➔ $aName (${leg.totalStopsCount} સ્ટોપ, ~${leg.estimatedMinutes} મિનિટ)');
       } else {

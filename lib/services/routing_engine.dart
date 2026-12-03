@@ -12,6 +12,99 @@ import '../models/nearby_direct_suggestion.dart';
 class RoutingEngine {
   RoutingEngine._();
 
+  static double _approxDistanceMeters(
+    double lat1,
+    double lon1,
+    double lat2,
+    double lon2,
+  ) {
+    final dLat = (lat1 - lat2) * 111000;
+    final avgLat = (lat1 + lat2) / 2 * 0.017453292519943295;
+    final dLon = (lon1 - lon2) * 111000 * math.cos(avgLat);
+    return math.sqrt(dLat * dLat + dLon * dLon);
+  }
+
+  static bool _isCircularLoop(RouteModel route) {
+    final orig = route.origin.trim().toLowerCase();
+    final dest = route.destination.trim().toLowerCase();
+    if (orig.isNotEmpty && orig == dest) return true;
+    return route.stopIds.length >= 2 && route.stopIds.first == route.stopIds.last;
+  }
+
+  /// Whether [route] legitimately runs in reverse (`stopIds.reversed`).
+  /// GTFS routes with explicit schedules only reverse when `departuresReturn` is non-empty
+  /// and the route is not a circular loop; Metro and unscheduled seed routes remain bidirectional.
+  static bool canRouteInReverse(RouteModel route) {
+    if (route.transitType == TransitType.metro) return true;
+    if (route.returnStopIds.isNotEmpty) {
+      return !route.hasExplicitSchedule || route.departuresReturn.isNotEmpty;
+    }
+    if (_isCircularLoop(route)) return false;
+    if (route.hasExplicitSchedule) {
+      return route.departuresReturn.isNotEmpty;
+    }
+    return true;
+  }
+
+  static TripLeg _buildTripLeg({
+    required RouteModel route,
+    required bool isReversed,
+    required StopModel fromStop,
+    required StopModel toStop,
+    required List<StopModel> intermediateStops,
+    required int estimatedMinutes,
+    required double estimatedFare,
+  }) {
+    return TripLeg(
+      transitType: route.transitType,
+      routeNumber: route.routeNumber,
+      routeName: route.routeName,
+      fromStop: fromStop,
+      toStop: toStop,
+      intermediateStops: intermediateStops,
+      estimatedMinutes: estimatedMinutes,
+      estimatedFare: estimatedFare,
+      averageFrequencyMins: route.averageFrequencyMins,
+      operatingHours: route.operatingHours,
+      departures: route.departuresForDirection(reversed: isReversed),
+    );
+  }
+
+  static StopModel? _findNearestMatchingMetroStop(
+    StopModel stop,
+    Map<String, StopModel> allStopsMap,
+  ) {
+    if (stop.transitType == TransitType.metro || stop.id.startsWith('m_')) {
+      return stop;
+    }
+    final hasStopCoords = stop.latitude != null && stop.longitude != null;
+    StopModel? best;
+    double bestDist = double.infinity;
+
+    for (final s in allStopsMap.values) {
+      if (s.transitType != TransitType.metro && !s.id.startsWith('m_')) {
+        continue;
+      }
+      if (!isMatchingHub(stop, s)) continue;
+
+      if (hasStopCoords && s.latitude != null && s.longitude != null) {
+        final dist = _approxDistanceMeters(
+          stop.latitude!,
+          stop.longitude!,
+          s.latitude!,
+          s.longitude!,
+        );
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = s;
+        }
+      } else {
+        best ??= s;
+      }
+    }
+    return best;
+  }
+
   // 1. NEAR ME SPATIAL SEARCH (Live Haversine distance across stops)
   static List<NearbyStopItem> findNearbyStops({
     required List<StopModel> allStops,
@@ -29,10 +122,12 @@ class RoutingEngine {
       }
       if (stop.latitude == null || stop.longitude == null) continue;
 
-      final dLat = (stop.latitude! - latitude) * 111000;
-      final avgLat = (stop.latitude! + latitude) / 2 * 0.017453292519943295;
-      final dLon = (stop.longitude! - longitude) * 111000 * math.cos(avgLat);
-      final dist = math.sqrt(dLat * dLat + dLon * dLon);
+      final dist = _approxDistanceMeters(
+        stop.latitude!,
+        stop.longitude!,
+        latitude,
+        longitude,
+      );
 
       if (dist <= maxRadiusMeters) {
         nearby.add(NearbyStopItem(stop: stop, distanceMeters: dist));
@@ -54,10 +149,12 @@ class RoutingEngine {
     if (a.id == b.id) return true;
 
     if (a.latitude != null && a.longitude != null && b.latitude != null && b.longitude != null) {
-      final dLat = (a.latitude! - b.latitude!) * 111000;
-      final avgLat = (a.latitude! + b.latitude!) / 2 * 0.017453292519943295;
-      final dLon = (a.longitude! - b.longitude!) * 111000 * math.cos(avgLat);
-      final distMeters = math.sqrt(dLat * dLat + dLon * dLon);
+      final distMeters = _approxDistanceMeters(
+        a.latitude!,
+        a.longitude!,
+        b.latitude!,
+        b.longitude!,
+      );
       
       // Automatic intermodal walking transfer (e.g. Metro ⇄ BRTS / AMTS within 400m)
       if (distMeters <= 400) {
@@ -80,30 +177,8 @@ class RoutingEngine {
     required List<RouteModel> allRoutes,
     required Map<String, StopModel> allStopsMap,
   }) {
-    StopModel? originMetro;
-    StopModel? destMetro;
-
-    if (origin.transitType == TransitType.metro || origin.id.startsWith('m_')) {
-      originMetro = origin;
-    } else {
-      for (var s in allStopsMap.values) {
-        if ((s.transitType == TransitType.metro || s.id.startsWith('m_')) && isMatchingHub(origin, s)) {
-          originMetro = s;
-          break;
-        }
-      }
-    }
-
-    if (destination.transitType == TransitType.metro || destination.id.startsWith('m_')) {
-      destMetro = destination;
-    } else {
-      for (var s in allStopsMap.values) {
-        if ((s.transitType == TransitType.metro || s.id.startsWith('m_')) && isMatchingHub(destination, s)) {
-          destMetro = s;
-          break;
-        }
-      }
-    }
+    final originMetro = _findNearestMatchingMetroStop(origin, allStopsMap);
+    final destMetro = _findNearestMatchingMetroStop(destination, allStopsMap);
 
     if (originMetro == null || destMetro == null || originMetro.id == destMetro.id) {
       return null;
@@ -226,10 +301,9 @@ class RoutingEngine {
         allocatedFare += legFare;
       }
 
-      tripLegs.add(TripLeg(
-        transitType: TransitType.metro,
-        routeNumber: route.routeNumber,
-        routeName: route.routeName,
+      tripLegs.add(_buildTripLeg(
+        route: route,
+        isReversed: false,
         fromStop: fromStop,
         toStop: toStop,
         intermediateStops: intermediateStops,
@@ -378,12 +452,15 @@ class RoutingEngine {
         'direction': 'Forward',
       });
 
-      routeRuns.add({
-        'route': route,
-        'stopIds': sids.reversed.toList(),
-        'hubs': hubsForward.reversed.toList(),
-        'direction': 'Return',
-      });
+      if (canRouteInReverse(route)) {
+        final revSids = route.stopIdsForDirection(reversed: true);
+        routeRuns.add({
+          'route': route,
+          'stopIds': revSids,
+          'hubs': revSids.map((id) => stopHubMap[id] ?? id).toList(),
+          'direction': 'Return',
+        });
+      }
     }
 
     final List<Map<String, dynamic>> runsFromOrigin = [];
@@ -448,8 +525,10 @@ class RoutingEngine {
       }
     }
 
-    // Zero-Deadlock Safety Guard: If origin or destination has zero direct stops (e.g. data typo)
-    if (runsFromOrigin.isEmpty && origHub.isNotEmpty) {
+    // Coordinate-less fallback only (e.g. InitialData stops without lat/lon): match by hub key
+    if (runsFromOrigin.isEmpty &&
+        origHub.isNotEmpty &&
+        (origin.latitude == null || origin.longitude == null)) {
       for (var run in routeRuns) {
         final List<String> hubs = run['hubs'];
         final oIdx = hubs.indexOf(origHub);
@@ -464,7 +543,9 @@ class RoutingEngine {
       }
     }
 
-    if (runsToDest.isEmpty && destHub.isNotEmpty) {
+    if (runsToDest.isEmpty &&
+        destHub.isNotEmpty &&
+        (destination.latitude == null || destination.longitude == null)) {
       for (var run in routeRuns) {
         final List<String> hubs = run['hubs'];
         final dIdx = hubs.indexOf(destHub);
@@ -534,10 +615,9 @@ class RoutingEngine {
         destination: actualAlightStop,
         tag: TripTag.direct,
         legs: [
-          TripLeg(
-            transitType: route.transitType,
-            routeNumber: route.routeNumber,
-            routeName: route.routeName,
+          _buildTripLeg(
+            route: route,
+            isReversed: run['direction'] == 'Return',
             fromStop: boardStop,
             toStop: actualAlightStop,
             intermediateStops: intermediateStops,
@@ -601,15 +681,24 @@ class RoutingEngine {
           continue;
         }
 
-        // If route2 already directly passed the origin, it is also a direct bus
-        if (_runReachesTargetDirect(run2, 0, matchingOriginStopIds) || directRouteNumbers.contains(route2.routeNumber)) {
-          continue;
-        }
-
         final int toIdx2 = dItem['toIdx'];
         final StopModel alightStop2 = dItem['alightStop'];
         final List<String> stopIds2 = run2['stopIds'];
         final List<String> hubs2 = run2['hubs'];
+
+        // If route2 directly reaches origin before toIdx2, it is already a direct route
+        bool run2DirectFromOrig = directRouteNumbers.contains(route2.routeNumber);
+        if (!run2DirectFromOrig) {
+          for (int k = 0; k < toIdx2; k++) {
+            if (matchingOriginStopIds.contains(stopIds2[k])) {
+              run2DirectFromOrig = true;
+              break;
+            }
+          }
+        }
+        if (run2DirectFromOrig) {
+          continue;
+        }
 
         for (int j = 0; j < toIdx2; j++) {
           final transferHubKey = hubs2[j];
@@ -665,20 +754,18 @@ class RoutingEngine {
               destination: alightStop2,
               tag: TripTag.connecting,
               legs: [
-                TripLeg(
-                  transitType: route1.transitType,
-                  routeNumber: route1.routeNumber,
-                  routeName: route1.routeName,
+                _buildTripLeg(
+                  route: route1,
+                  isReversed: run1['direction'] == 'Return',
                   fromStop: boardStop1,
                   toStop: s1,
                   intermediateStops: leg1Stops,
                   estimatedMinutes: leg1Mins,
                   estimatedFare: leg1Fare,
                 ),
-                TripLeg(
-                  transitType: route2.transitType,
-                  routeNumber: route2.routeNumber,
-                  routeName: route2.routeName,
+                _buildTripLeg(
+                  route: route2,
+                  isReversed: run2['direction'] == 'Return',
                   fromStop: s2,
                   toStop: alightStop2,
                   intermediateStops: leg2Stops,
@@ -763,24 +850,6 @@ class RoutingEngine {
         destHub: destHub,
       );
       tripPlans.addAll(twoTransferPlans);
-    }
-
-    // TIER 4: ZERO-DEADLOCK GUARANTEED FEEDER PLAN
-    // If still empty (e.g. extremely isolated or remote terminals), provide boarding bus guidance
-    // so the user is NEVER shown an empty "No route found" screen!
-    if (tripPlans.isEmpty) {
-      final feederPlan = _buildGuaranteedFeederPlan(
-        origin: origin,
-        destination: destination,
-        runsFromOrigin: runsFromOrigin,
-        runsToDest: runsToDest,
-        allStopsMap: allStopsMap,
-        calculateMinutes: calculateMinutes,
-        calculateFare: calculateFare,
-      );
-      if (feederPlan != null) {
-        tripPlans.add(feederPlan);
-      }
     }
 
     // D. RANK & SANE TAGGING
@@ -1002,30 +1071,27 @@ class RoutingEngine {
                 destination: alightStop3,
                 tag: TripTag.connecting,
                 legs: [
-                  TripLeg(
-                    transitType: route1.transitType,
-                    routeNumber: route1.routeNumber,
-                    routeName: route1.routeName,
+                  _buildTripLeg(
+                    route: route1,
+                    isReversed: run1['direction'] == 'Return',
                     fromStop: boardStop1,
                     toStop: s1,
                     intermediateStops: leg1Stops,
                     estimatedMinutes: calculateMinutes(route1.transitType, leg1Count),
                     estimatedFare: calculateFare(route1.transitType, leg1Count),
                   ),
-                  TripLeg(
-                    transitType: route2.transitType,
-                    routeNumber: route2.routeNumber,
-                    routeName: route2.routeName,
+                  _buildTripLeg(
+                    route: route2,
+                    isReversed: run2['direction'] == 'Return',
                     fromStop: s2a,
                     toStop: s2b,
                     intermediateStops: leg2Stops,
                     estimatedMinutes: calculateMinutes(route2.transitType, leg2Count),
                     estimatedFare: calculateFare(route2.transitType, leg2Count),
                   ),
-                  TripLeg(
-                    transitType: route3.transitType,
-                    routeNumber: route3.routeNumber,
-                    routeName: route3.routeName,
+                  _buildTripLeg(
+                    route: route3,
+                    isReversed: run3['direction'] == 'Return',
                     fromStop: s3,
                     toStop: alightStop3,
                     intermediateStops: leg3Stops,
@@ -1075,89 +1141,6 @@ class RoutingEngine {
       return sortedPlans.sublist(0, 5);
     }
     return sortedPlans;
-  }
-
-  // 7. TIER-4 GUARANTEED FEEDER PLAN (Ensures user NEVER sees an empty screen)
-  static TripPlan? _buildGuaranteedFeederPlan({
-    required StopModel origin,
-    required StopModel destination,
-    required List<Map<String, dynamic>> runsFromOrigin,
-    required List<Map<String, dynamic>> runsToDest,
-    required Map<String, StopModel> allStopsMap,
-    required int Function(TransitType, int) calculateMinutes,
-    required double Function(TransitType, int) calculateFare,
-  }) {
-    if (runsFromOrigin.isEmpty && runsToDest.isEmpty) return null;
-
-    final List<TripLeg> legs = [];
-
-    // Origin feeder leg: Boarding bus from Origin stop
-    if (runsFromOrigin.isNotEmpty) {
-      final oItem = runsFromOrigin.first;
-      final run1 = oItem['run'];
-      final int fromIdx1 = oItem['fromIdx'];
-      final StopModel boardStop1 = oItem['boardStop'];
-      final RouteModel route1 = run1['route'];
-      final List<String> stopIds1 = run1['stopIds'];
-
-      final toIdx1 = (fromIdx1 + 8 < stopIds1.length) ? fromIdx1 + 8 : stopIds1.length - 1;
-      final alightStop1 = allStopsMap[stopIds1[toIdx1]] ?? boardStop1;
-      final legCount1 = (toIdx1 - fromIdx1).clamp(1, 50);
-
-      legs.add(TripLeg(
-        transitType: route1.transitType,
-        routeNumber: route1.routeNumber,
-        routeName: route1.routeName,
-        fromStop: boardStop1,
-        toStop: alightStop1,
-        intermediateStops: stopIds1
-            .sublist(fromIdx1 + 1, toIdx1)
-            .map((id) => allStopsMap[id])
-            .whereType<StopModel>()
-            .toList(),
-        estimatedMinutes: calculateMinutes(route1.transitType, legCount1),
-        estimatedFare: calculateFare(route1.transitType, legCount1),
-      ));
-    }
-
-    // Destination feeder leg: Final bus towards Destination stop
-    if (runsToDest.isNotEmpty) {
-      final dItem = runsToDest.first;
-      final run2 = dItem['run'];
-      final int toIdx2 = dItem['toIdx'];
-      final StopModel alightStop2 = dItem['alightStop'];
-      final RouteModel route2 = run2['route'];
-      final List<String> stopIds2 = run2['stopIds'];
-
-      final fromIdx2 = (toIdx2 - 8 >= 0) ? toIdx2 - 8 : 0;
-      final boardStop2 = allStopsMap[stopIds2[fromIdx2]] ?? alightStop2;
-      final legCount2 = (toIdx2 - fromIdx2).clamp(1, 50);
-
-      legs.add(TripLeg(
-        transitType: route2.transitType,
-        routeNumber: route2.routeNumber,
-        routeName: route2.routeName,
-        fromStop: boardStop2,
-        toStop: alightStop2,
-        intermediateStops: stopIds2
-            .sublist(fromIdx2 + 1, toIdx2)
-            .map((id) => allStopsMap[id])
-            .whereType<StopModel>()
-            .toList(),
-        estimatedMinutes: calculateMinutes(route2.transitType, legCount2),
-        estimatedFare: calculateFare(route2.transitType, legCount2),
-      ));
-    }
-
-    if (legs.isEmpty) return null;
-
-    return TripPlan(
-      id: 'guaranteed_feeder_${origin.id}_${destination.id}',
-      origin: origin,
-      destination: destination,
-      tag: TripTag.connecting,
-      legs: legs,
-    );
   }
 
   // 6. UNIVERSAL NEARBY DIRECT ALTERNATIVE SCANNER
@@ -1215,10 +1198,7 @@ class RoutingEngine {
       if ((s.latitude! - origLat).abs() > latDelta) continue;
       if ((s.longitude! - origLon).abs() > lonDelta) continue;
 
-      final dLat = (s.latitude! - origLat) * 111000;
-      final avgLat = (s.latitude! + origLat) / 2 * 0.017453292519943295;
-      final dLon = (s.longitude! - origLon) * 111000 * math.cos(avgLat);
-      final dist = math.sqrt(dLat * dLat + dLon * dLon);
+      final dist = _approxDistanceMeters(s.latitude!, s.longitude!, origLat, origLon);
 
       if (dist >= 30 && dist <= maxWalkingRadiusMeters) {
         candidateStops.add({
@@ -1239,6 +1219,22 @@ class RoutingEngine {
     final Map<String, Set<String>> directRoutesByCandId = {};
     final Map<String, int> minTravelMinsByCandId = {};
 
+    void scanDirection(RouteModel route, List<String> sids) {
+      for (int i = 0; i < sids.length - 1; i++) {
+        final cId = sids[i];
+        if (!candDistMap.containsKey(cId)) continue;
+        for (int j = i + 1; j < sids.length; j++) {
+          if (matchingDestStopIds.contains(sids[j])) {
+            directRoutesByCandId.putIfAbsent(cId, () => {}).add(route.displayNumber);
+            final legMins = ((j - i) * 2.2).round();
+            final cur = minTravelMinsByCandId[cId] ?? 999;
+            if (legMins < cur) minTravelMinsByCandId[cId] = legMins;
+            break;
+          }
+        }
+      }
+    }
+
     // 3. Single-pass route scanner across all routes
     for (var route in allRoutes) {
       if (transitFilter != TransitType.all && route.transitType != transitFilter) {
@@ -1246,40 +1242,10 @@ class RoutingEngine {
       }
 
       final sids = route.stopIds;
+      scanDirection(route, sids);
 
-      // Check Forward direction
-      for (int i = 0; i < sids.length - 1; i++) {
-        final cId = sids[i];
-        if (candDistMap.containsKey(cId)) {
-          for (int j = i + 1; j < sids.length; j++) {
-            if (matchingDestStopIds.contains(sids[j])) {
-              directRoutesByCandId.putIfAbsent(cId, () => {}).add(route.displayNumber);
-              final legMins = ((j - i) * 2.2).round();
-              final cur = minTravelMinsByCandId[cId] ?? 999;
-              if (legMins < cur) minTravelMinsByCandId[cId] = legMins;
-              break;
-            }
-          }
-        }
-      }
-
-      // Check Return direction (for bidirectional routes)
-      if (route.origin != route.destination) {
-        final rSids = sids.reversed.toList();
-        for (int i = 0; i < rSids.length - 1; i++) {
-          final cId = rSids[i];
-          if (candDistMap.containsKey(cId)) {
-            for (int j = i + 1; j < rSids.length; j++) {
-              if (matchingDestStopIds.contains(rSids[j])) {
-                directRoutesByCandId.putIfAbsent(cId, () => {}).add(route.displayNumber);
-                final legMins = ((j - i) * 2.2).round();
-                final cur = minTravelMinsByCandId[cId] ?? 999;
-                if (legMins < cur) minTravelMinsByCandId[cId] = legMins;
-                break;
-              }
-            }
-          }
-        }
+      if (canRouteInReverse(route)) {
+        scanDirection(route, route.stopIdsForDirection(reversed: true));
       }
     }
 
@@ -1297,7 +1263,7 @@ class RoutingEngine {
       final minTravelMins = minTravelMinsByCandId[candId] ?? 30;
 
       // Walking speed ~80 meters per minute (approx 4.8 km/h)
-      final walkingMins = (distMeters / 80).ceil().clamp(1, 15);
+      final walkingMins = math.max(1, (distMeters / 80).ceil());
       final totalCandidateMins = walkingMins + minTravelMins;
 
       // Estimated minutes saved vs best transfer route in currentPlans

@@ -24,9 +24,14 @@ def fmt_ampm(hhmm: str) -> str:
 def main() -> None:
     print("Loading GTFS trips & stop_times...")
     trips = {}
+    route_primary_dir = {}
     with open(GTFS_DIR / "trips.txt", encoding="utf-8") as f:
         for row in csv.DictReader(f):
-            trips[row["trip_id"]] = (row["route_id"], row.get("direction_id", "0"))
+            rid = row["route_id"]
+            d = str(row.get("direction_id", "0"))
+            trips[row["trip_id"]] = (rid, d)
+            if rid not in route_primary_dir:
+                route_primary_dir[rid] = d
 
     # Find minimum stop_sequence entry for every trip_id
     first_stop_per_trip = {}
@@ -78,34 +83,26 @@ def main() -> None:
             continue
 
         sids = [s.strip() for s in route.get("stop_ids_csv", "").split(",") if s.strip()]
+        ret_sids = [s.strip() for s in route.get("return_stop_ids_csv", "").split(",") if s.strip()]
         s_idx = {sid: idx for idx, sid in enumerate(sids)}
         mid = len(sids) / 2.0
         origin_lower = route.get("origin", "").strip().lower()
         dest_lower = route.get("destination", "").strip().lower()
+        has_two_dirs = len({d for _, d, _ in entries}) > 1
+        pdir = route_primary_dir.get(rid, "0")
 
         fwd = set()
         ret = set()
         for first_sid, dir_id, dep in entries:
             if len(dep) != 5 or ":" not in dep:
                 continue
-            first_name = stop_names.get(first_sid, "")
-            if sids and first_sid == sids[0]:
+            if not has_two_dirs:
                 fwd.add(dep)
-            elif sids and first_sid == sids[-1]:
-                ret.add(dep)
-            elif origin_lower and first_name == origin_lower:
+                continue
+            if str(dir_id) == pdir:
                 fwd.add(dep)
-            elif dest_lower and first_name == dest_lower:
-                ret.add(dep)
-            elif first_sid in s_idx:
-                if s_idx[first_sid] < mid:
-                    fwd.add(dep)
-                else:
-                    ret.add(dep)
-            elif str(dir_id) == "1":
-                ret.add(dep)
             else:
-                fwd.add(dep)
+                ret.add(dep)
 
         fwd_sorted = sorted(fwd, key=to_minutes)
         ret_sorted = sorted(ret, key=to_minutes)

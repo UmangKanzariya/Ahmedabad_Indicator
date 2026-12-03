@@ -13,19 +13,6 @@ import '../transit_badge.dart';
 class TripPlannerCard extends StatelessWidget {
   const TripPlannerCard({super.key});
 
-  String _getTransitTypeLabel(TransitType type) {
-    switch (type) {
-      case TransitType.all:
-        return AppTranslations.get('all_transit');
-      case TransitType.metro:
-        return AppTranslations.get('metro');
-      case TransitType.brts:
-        return AppTranslations.get('brts');
-      case TransitType.amts:
-        return AppTranslations.get('amts');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TransitProvider>();
@@ -94,7 +81,7 @@ class TripPlannerCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 5),
                         Text(
-                          _getTransitTypeLabel(type),
+                          type.localizedName(gujarati: provider.isGujarati),
                           style: TextStyle(
                             color: isSelected
                                 ? Colors.white

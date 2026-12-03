@@ -13,8 +13,8 @@ class UserLocation {
 
   // Default fallback when GPS is disabled or permission denied
   static const UserLocation fallback = UserLocation(
-    latitude: 23.0392,
-    longitude: 72.5714,
+    latitude: 23.03733,
+    longitude: 72.56704,
     locationName: 'Ahmedabad Center (Old High Court)',
     isFallback: true,
   );
@@ -27,14 +27,14 @@ class UserLocation {
   );
 
   static const UserLocation kalupur = UserLocation(
-    latitude: 23.0270,
-    longitude: 72.6010,
+    latitude: 23.02512,
+    longitude: 72.60305,
     locationName: 'Kalupur Railway Station',
   );
 
   static const UserLocation giftCity = UserLocation(
-    latitude: 23.2000,
-    longitude: 72.6700,
+    latitude: 23.15336,
+    longitude: 72.68555,
     locationName: 'GIFT City Gandhinagar',
   );
 

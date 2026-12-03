@@ -129,4 +129,64 @@ class TimetableSlotsHelper {
       eveningSlots: evening,
     );
   }
+
+  /// Parses `"06:20 AM - 10:05 PM"` into `{startHour, startMinute, endHour, endMinute}`.
+  static Map<String, int>? parseOperatingHours(String hoursStr) {
+    final parts = hoursStr.split('-');
+    if (parts.length != 2) return null;
+    final start = _parseTimeOfDay(parts[0].trim());
+    final end = _parseTimeOfDay(parts[1].trim());
+    if (start == null || end == null) return null;
+    return {
+      'startHour': start[0],
+      'startMinute': start[1],
+      'endHour': end[0],
+      'endMinute': end[1],
+    };
+  }
+
+  static List<int>? _parseTimeOfDay(String timeStr) {
+    final match = RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM)$', caseSensitive: false)
+        .firstMatch(timeStr.trim());
+    if (match == null) return null;
+    int hour = int.parse(match.group(1)!);
+    final minute = int.parse(match.group(2)!);
+    final period = match.group(3)!.toUpperCase();
+    if (period == 'PM' && hour < 12) hour += 12;
+    if (period == 'AM' && hour == 12) hour = 0;
+    return [hour, minute];
+  }
+
+  /// Returns whether [now] falls within [hoursStr] (returns `true` if [hoursStr] is empty/unparseable).
+  static bool isWithinOperatingHours(String? hoursStr, {DateTime? now}) {
+    if (hoursStr == null || hoursStr.trim().isEmpty) return true;
+    final parsed = parseOperatingHours(hoursStr);
+    if (parsed == null) return true;
+    final ref = now ?? DateTime.now();
+    final nowMins = ref.hour * 60 + ref.minute;
+    final startMins = parsed['startHour']! * 60 + parsed['startMinute']!;
+    final endMins = parsed['endHour']! * 60 + parsed['endMinute']!;
+    if (endMins >= startMins) {
+      return nowMins >= startMins && nowMins <= endMins;
+    }
+    return nowMins >= startMins || nowMins <= endMins;
+  }
+
+  /// Returns next formatted departure `"h:mm AM/PM"` from sorted `"HH:MM"` entries, or `null` if none left today.
+  static String? nextExplicitDeparture(List<String> hhmmDepartures, {DateTime? now}) {
+    if (hhmmDepartures.isEmpty) return null;
+    final ref = now ?? DateTime.now();
+    final nowMins = ref.hour * 60 + ref.minute;
+    for (final raw in hhmmDepartures) {
+      final parts = raw.split(':');
+      if (parts.length != 2) continue;
+      final h = int.tryParse(parts[0].trim());
+      final m = int.tryParse(parts[1].trim());
+      if (h == null || m == null || h < 0 || h > 23 || m < 0 || m > 59) continue;
+      if (h * 60 + m >= nowMins) {
+        return formatTime(DateTime(ref.year, ref.month, ref.day, h, m));
+      }
+    }
+    return null;
+  }
 }

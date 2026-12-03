@@ -9,19 +9,6 @@ import '../../screens/route_results_screen.dart';
 class RecentSearchesSection extends StatelessWidget {
   const RecentSearchesSection({super.key});
 
-  String _getTransitTypeLabel(TransitType type) {
-    switch (type) {
-      case TransitType.all:
-        return AppTranslations.get('all_transit');
-      case TransitType.metro:
-        return AppTranslations.get('metro');
-      case TransitType.brts:
-        return AppTranslations.get('brts');
-      case TransitType.amts:
-        return AppTranslations.get('amts');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TransitProvider>();
@@ -111,7 +98,7 @@ class RecentSearchesSection extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 subtitle: Text(
-                  '${_getTransitTypeLabel(from.transitType)} ➔ ${_getTransitTypeLabel(to.transitType)}',
+                  '${from.transitType.localizedName(gujarati: provider.isGujarati)} ➔ ${to.transitType.localizedName(gujarati: provider.isGujarati)}',
                   style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
                 ),
                 trailing: const Icon(Icons.arrow_forward_ios_rounded,

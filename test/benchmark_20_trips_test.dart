@@ -46,13 +46,15 @@ void main() {
 
       int badJumpsCount = 0;
       for (var r in allRoutes) {
-        for (int i = 0; i < r.stopIds.length - 1; i++) {
-          final s1 = allStopsMap[r.stopIds[i]];
-          final s2 = allStopsMap[r.stopIds[i + 1]];
-          if (s1?.latitude != null && s2?.latitude != null) {
-            final dist = haversine(s1!.latitude!, s1.longitude!, s2!.latitude!, s2.longitude!);
-            if (dist > 5.0) {
-              badJumpsCount++;
+        for (final seq in [r.stopIds, r.returnStopIds]) {
+          for (int i = 0; i < seq.length - 1; i++) {
+            final s1 = allStopsMap[seq[i]];
+            final s2 = allStopsMap[seq[i + 1]];
+            if (s1?.latitude != null && s2?.latitude != null) {
+              final dist = haversine(s1!.latitude!, s1.longitude!, s2!.latitude!, s2.longitude!);
+              if (dist > 5.0) {
+                badJumpsCount++;
+              }
             }
           }
         }

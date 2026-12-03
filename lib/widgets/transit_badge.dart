@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/constants.dart';
+import '../utils/localized_context.dart';
 
 class TransitBadge extends StatelessWidget {
   final TransitType transitType;
@@ -17,8 +18,9 @@ class TransitBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isGu = watchIsGujarati(context);
     final color = transitType.color;
-    final text = customText ?? transitType.badgeText;
+    final text = customText ?? transitType.localizedBadgeText(gujarati: isGu);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

@@ -97,7 +97,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                                     size: 13, color: Colors.white),
                                 const SizedBox(width: 5),
                                 Text(
-                                  plan.tag.label,
+                                  plan.tag.localizedLabel(isGujarati: isGu),
                                   style: const TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w800,
@@ -342,11 +342,34 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        leg.routeName,
+                        isGujarati
+                            ? '${leg.fromStop.displayName(gujarati: true)} ➔ ${leg.toStop.displayName(gujarati: true)}'
+                            : leg.routeName,
                         style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      if (leg.scheduleNotice(isGujarati: isGujarati) != null) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Icon(Icons.schedule_rounded, size: 12, color: Color(0xFFB45309)),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                leg.scheduleNotice(isGujarati: isGujarati)!,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF92400E),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -378,7 +401,9 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                 _buildStationRow(
                   stop: leg.fromStop,
                   isOrigin: true,
-                  actionText: isGujarati ? '${leg.routeNumber} બોર્ડ કરો' : 'Board ${leg.routeNumber}',
+                  actionText: isGujarati
+                      ? '${leg.transitType.localizedBadgeText(gujarati: true)} ${leg.displayNumber} માં બેસો'
+                      : 'Board ${leg.routeNumber}',
                   color: leg.transitType.color,
                   isGujarati: isGujarati,
                   showWalkMapButton: legIndex == 0,
@@ -610,10 +635,12 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
     final guidance = TransferGuidance.compute(
       alightStop: fromStop,
       boardStop: toStop,
+      waitMinutesOverride: nextLeg.expectedWaitMinutes(),
     );
     final fromName = fromStop.displayName(gujarati: isGujarati);
     final toName = toStop.displayName(gujarati: isGujarati);
-    final nextVehicle = '${nextLeg.transitType.badgeText} ${nextLeg.displayNumber}';
+    final nextVehicle =
+        '${nextLeg.transitType.localizedBadgeText(gujarati: isGujarati)} ${nextLeg.displayNumber}';
 
     if (guidance.isSameStop) {
       return Padding(
@@ -773,13 +800,15 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                     _buildStopStepLine(
                       dotColor: AppTheme.destRed,
                       prefix: AppTranslations.get('get_off_label'),
-                      stopText: '$fromName (${fromStop.transitType.badgeText})',
+                      stopText:
+                          '$fromName (${fromStop.transitType.localizedBadgeText(gujarati: isGujarati)})',
                     ),
                     const SizedBox(height: 5),
                     _buildStopStepLine(
                       dotColor: AppTheme.accentTeal,
                       prefix: AppTranslations.get('walk_to_label'),
-                      stopText: '$toName (${toStop.transitType.badgeText})',
+                      stopText:
+                          '$toName (${toStop.transitType.localizedBadgeText(gujarati: isGujarati)})',
                     ),
                   ],
                 ),

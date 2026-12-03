@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
 import '../../core/app_translations.dart';
+import '../../utils/localized_context.dart';
 import '../../screens/fare_calculator_screen.dart';
 import '../../screens/metro_network_screen.dart';
 import '../../screens/route_explorer_screen.dart';
@@ -11,6 +12,7 @@ class TransitServicesGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchIsGujarati(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -37,12 +39,12 @@ class TransitServicesGrid extends StatelessWidget {
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
-                  children: const [
-                    Icon(Icons.bolt_rounded, size: 12, color: AppTheme.accentTealDark),
-                    SizedBox(width: 3),
+                  children: [
+                    const Icon(Icons.bolt_rounded, size: 12, color: AppTheme.accentTealDark),
+                    const SizedBox(width: 3),
                     Text(
-                      'LIVE',
-                      style: TextStyle(
+                      AppTranslations.get('live_badge'),
+                      style: const TextStyle(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w800,
                         color: AppTheme.accentTealDark,

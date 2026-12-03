@@ -1,12 +1,22 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:ahmedabad_indicator/core/constants.dart';
+import 'package:ahmedabad_indicator/data/initial_data.dart';
 import 'package:ahmedabad_indicator/models/trip_plan.dart';
 import 'package:ahmedabad_indicator/data/local_database.dart';
 import 'package:ahmedabad_indicator/models/stop_model.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    await LocalDatabase.instance.loadFullDataset();
+  });
   test('Verify transit_full.json loads quickly and accurately', () {
     final file = File('assets/data/transit_full.json');
     expect(file.existsSync(), true);
@@ -32,7 +42,6 @@ void main() {
     final allStops = rawStops.map((s) => StopModel.fromMap(s as Map<String, dynamic>)).toList();
 
     final db = LocalDatabase.instance;
-    // Inject full dataset
     final shivranjani = allStops.firstWhere((s) => s.name.toLowerCase().contains('shivranjani'));
     final kalupur = allStops.firstWhere((s) => s.name.toLowerCase().contains('kalupur') && s.id.startsWith('m_'));
 
@@ -105,5 +114,30 @@ void main() {
     expect(routes.first.transitType, TransitType.metro);
     expect(firstBrtsIndex > 0, true);
     expect(firstAmtsIndex > firstBrtsIndex, true);
+  });
+
+  test('forceReload via compute isolate rebuilds indices cleanly and SQLite seed stays consistent', () async {
+    final db = LocalDatabase.instance;
+    db.resetToInitialData();
+    expect(db.stopsCount, lessThan(200));
+
+    await db.loadFullDataset(forceReload: true);
+    expect(db.stopsCount, 3258);
+    expect(db.routesCount, 637);
+    expect(db.stopsById.length, 3258);
+    expect(db.stopHubMap.length, 3258);
+
+    final sqliteDb = await db.createIsolatedDatabaseForTest();
+    try {
+      final seededStops = await sqliteDb.query('stops');
+      final seededRoutes = await sqliteDb.query('routes');
+      final expectedSeedStops = InitialData.metroStations.length +
+          InitialData.brtsStations.length +
+          InitialData.amtsStations.length;
+      expect(seededStops.length, expectedSeedStops);
+      expect(seededRoutes.length, InitialData.initialRoutes.length);
+    } finally {
+      await sqliteDb.close();
+    }
   });
 }

@@ -186,7 +186,9 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
                 color: provider.isCurrentFavorite(from, to) ? AppTheme.accentTeal : AppTheme.textSecondary,
                 size: 24,
               ),
-              tooltip: 'Save to Starred Commutes',
+              tooltip: provider.isGujarati
+                  ? 'મનપસંદ રૂટમાં સેવ કરો'
+                  : 'Save to Starred Commutes',
               onPressed: () => _showFavoriteDialog(context, provider, from, to),
             ),
         ],
@@ -249,7 +251,8 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      from?.displayName(gujarati: provider.isGujarati) ?? 'Origin',
+                                      from?.displayName(gujarati: provider.isGujarati) ??
+                                          (provider.isGujarati ? 'પ્રસ્થાન' : 'Origin'),
                                       style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w700, fontSize: 14),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -313,7 +316,8 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      to?.displayName(gujarati: provider.isGujarati) ?? 'Destination',
+                                      to?.displayName(gujarati: provider.isGujarati) ??
+                                          (provider.isGujarati ? 'ગંતવ્ય' : 'Destination'),
                                       style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w700, fontSize: 14),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -354,7 +358,9 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
                       ),
                       child: IconButton(
                         icon: const Icon(Icons.swap_vert_rounded, color: AppTheme.obsidian),
-                        tooltip: 'Swap Origin and Destination',
+                        tooltip: provider.isGujarati
+                            ? 'પ્રસ્થાન અને ગંતવ્ય બદલો'
+                            : 'Swap Origin and Destination',
                         onPressed: () async {
                           setState(() => _isSuggestionDismissed = false);
                           provider.swapStops();

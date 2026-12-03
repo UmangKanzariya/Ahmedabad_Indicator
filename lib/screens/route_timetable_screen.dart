@@ -8,70 +8,80 @@ import '../data/local_database.dart';
 import '../models/route_model.dart';
 import '../models/stop_model.dart';
 import '../providers/transit_provider.dart';
+import '../utils/localized_context.dart';
 import '../utils/map_launcher.dart';
+import '../utils/route_search_helper.dart';
 import '../utils/timetable_slots_helper.dart';
 import '../widgets/shared/timeline_track_painter.dart';
 import '../widgets/transit_badge.dart';
 
 class RouteTimetableScreen extends StatefulWidget {
   final RouteModel route;
+  final List<RouteModel>? availableRoutes;
 
-  const RouteTimetableScreen({super.key, required this.route});
+  const RouteTimetableScreen({
+    super.key,
+    required this.route,
+    this.availableRoutes,
+  });
 
   @override
   State<RouteTimetableScreen> createState() => _RouteTimetableScreenState();
 }
 
 class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
+  late RouteModel _activeRoute;
+  RouteModel? _partnerRoute;
+  bool _isUsingPartner = false;
   bool _isReversed = false;
   bool _showAllSlots = false;
   late Future<List<StopModel>> _stopsFuture;
+  late Future<List<StopModel>> _returnStopsFuture;
+
+  void _loadStopsForActiveRoute() {
+    _stopsFuture = LocalDatabase.instance.getStopsForRoute(_activeRoute);
+    _returnStopsFuture = _activeRoute.returnStopIds.isNotEmpty
+        ? LocalDatabase.instance.getStopsForRoute(_activeRoute, reversed: true)
+        : _stopsFuture;
+  }
 
   List<StopModel> _resolveCurrentOrderedStops() {
     final byId = LocalDatabase.instance.stopsById;
     final resolved = <StopModel>[];
-    for (final id in widget.route.stopIds) {
+    for (final id in _activeRoute.stopIdsForDirection(reversed: _isReversed)) {
       final s = byId[id];
       if (s != null) resolved.add(s);
     }
-    return _isReversed ? resolved.reversed.toList() : resolved;
+    return resolved;
   }
 
   @override
   void initState() {
     super.initState();
-    _stopsFuture = LocalDatabase.instance.getStopsForRoute(widget.route);
-  }
-
-  static Map<String, int>? _parseOperatingHours(String hoursStr) {
-    final parts = hoursStr.split('-');
-    if (parts.length != 2) return null;
-    final start = _parseTimeOfDay(parts[0].trim());
-    final end = _parseTimeOfDay(parts[1].trim());
-    if (start == null || end == null) return null;
-    return {
-      'startHour': start[0],
-      'startMinute': start[1],
-      'endHour': end[0],
-      'endMinute': end[1],
-    };
-  }
-
-  static List<int>? _parseTimeOfDay(String timeStr) {
-    final match = RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM)$', caseSensitive: false).firstMatch(timeStr.trim());
-    if (match == null) return null;
-    int hour = int.parse(match.group(1)!);
-    final minute = int.parse(match.group(2)!);
-    final period = match.group(3)!.toUpperCase();
-    if (period == 'PM' && hour < 12) hour += 12;
-    if (period == 'AM' && hour == 12) hour = 0;
-    return [hour, minute];
+    _activeRoute = widget.route;
+    _loadStopsForActiveRoute();
+    if (widget.availableRoutes != null) {
+      _partnerRoute = RouteModel.findOppositeDirectionPartner(
+        widget.route,
+        widget.availableRoutes!,
+      );
+    } else {
+      LocalDatabase.instance.getAllRoutes().then((all) {
+        if (!mounted) return;
+        final partner = RouteModel.findOppositeDirectionPartner(widget.route, all);
+        if (partner != null) {
+          setState(() {
+            _partnerRoute = partner;
+          });
+        }
+      });
+    }
   }
 
   // Calculate service operation status and timings from real GTFS departures when present
-  Map<String, dynamic> _calculateSchedule() {
+  Map<String, dynamic> _calculateSchedule({required bool isGu}) {
     final now = DateTime.now();
-    final route = widget.route;
+    final route = _activeRoute;
     final explicitDeps = route.departuresForDirection(reversed: _isReversed);
     final reverseDeps = route.departuresForDirection(reversed: !_isReversed);
     final bool hasGtfsRoute = route.hasExplicitSchedule;
@@ -107,11 +117,14 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
 
       String statusText;
       if (now.isBefore(todayStart)) {
-        statusText = 'Starts ${TimetableSlotsHelper.formatTime(todayStart)}';
+        final fmtStart = TimetableSlotsHelper.formatTime(todayStart);
+        statusText = isGu ? '$fmtStart થી શરૂ' : 'Starts $fmtStart';
       } else if (now.isAfter(todayEnd)) {
-        statusText = 'Service Closed Today';
+        statusText = isGu ? 'આજની સેવા પૂર્ણ' : 'Service Closed Today';
       } else {
-        statusText = isPeak ? 'Active Service • Peak Hours' : 'Active Service • Normal Hours';
+        statusText = isPeak
+            ? (isGu ? 'સક્રિય સેવા • પીક અવર્સ' : 'Active Service • Peak Hours')
+            : (isGu ? 'સક્રિય સેવા • સામાન્ય સમય' : 'Active Service • Normal Hours');
       }
 
       return {
@@ -131,36 +144,44 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
 
     // Fallback: Metro lines or routes missing explicit departures in selected direction
     final int estFreq = freq > 0 ? freq : 10;
-    int startHour = route.transitType == TransitType.metro ? 6 : 6;
-    int startMinute = route.transitType == TransitType.metro ? 20 : 0;
-    int endHour = route.transitType == TransitType.metro ? 22 : 23;
-    int endMinute = 0;
+    const int startHour = 6;
+    final int startMinute = route.transitType == TransitType.metro ? 20 : 0;
+    final int endHour = route.transitType == TransitType.metro ? 22 : 23;
+    const int endMinute = 0;
+
+    int parsedStartHour = startHour;
+    int parsedStartMinute = startMinute;
+    int parsedEndHour = endHour;
+    int parsedEndMinute = endMinute;
 
     if (route.operatingHours != null && route.operatingHours!.isNotEmpty) {
-      final parsed = _parseOperatingHours(route.operatingHours!);
+      final parsed = TimetableSlotsHelper.parseOperatingHours(route.operatingHours!);
       if (parsed != null) {
-        startHour = parsed['startHour']!;
-        startMinute = parsed['startMinute']!;
-        endHour = parsed['endHour']!;
-        endMinute = parsed['endMinute']!;
+        parsedStartHour = parsed['startHour']!;
+        parsedStartMinute = parsed['startMinute']!;
+        parsedEndHour = parsed['endHour']!;
+        parsedEndMinute = parsed['endMinute']!;
       }
     }
 
-    final todayStart = DateTime(now.year, now.month, now.day, startHour, startMinute);
-    final todayEnd = DateTime(now.year, now.month, now.day, endHour, endMinute);
+    final todayStart = DateTime(now.year, now.month, now.day, parsedStartHour, parsedStartMinute);
+    final todayEnd = DateTime(now.year, now.month, now.day, parsedEndHour, parsedEndMinute);
 
     final isOperating = now.isAfter(todayStart) && now.isBefore(todayEnd);
     final isPeak = isOperating && TransitSpeedConfig.isPeakHour(now);
 
     String statusText;
     if (missingOnlyThisDirection) {
-      statusText = 'One-Way GTFS Schedule';
+      statusText = isGu ? 'એકતરફી GTFS સમયપત્રક' : 'One-Way GTFS Schedule';
     } else if (now.isBefore(todayStart)) {
-      statusText = 'Starts ~${TimetableSlotsHelper.formatTime(todayStart)}';
+      final fmtStart = TimetableSlotsHelper.formatTime(todayStart);
+      statusText = isGu ? '~$fmtStart થી શરૂ' : 'Starts ~$fmtStart';
     } else if (now.isAfter(todayEnd)) {
-      statusText = 'Service Closed Today';
+      statusText = isGu ? 'આજની સેવા પૂર્ણ' : 'Service Closed Today';
     } else {
-      statusText = isPeak ? 'Active Service • Peak Hours' : 'Active Service • Normal Hours';
+      statusText = isPeak
+          ? (isGu ? 'સક્રિય સેવા • પીક અવર્સ' : 'Active Service • Peak Hours')
+          : (isGu ? 'સક્રિય સેવા • સામાન્ય સમય' : 'Active Service • Normal Hours');
     }
 
     final slotsResult = missingOnlyThisDirection
@@ -171,10 +192,10 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
             eveningSlots: [],
           )
         : TimetableSlotsHelper.compute(
-            startHour: startHour,
-            startMinute: startMinute,
-            endHour: endHour,
-            endMinute: endMinute,
+            startHour: parsedStartHour,
+            startMinute: parsedStartMinute,
+            endHour: parsedEndHour,
+            endMinute: parsedEndMinute,
             frequencyMins: estFreq,
             now: now,
           );
@@ -196,13 +217,13 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final route = widget.route;
+    final route = _activeRoute;
     TransitProvider? provider;
     try {
       provider = Provider.of<TransitProvider>(context, listen: false);
     } catch (_) {} // Intentional: Provider may not be available in test/standalone context
-    final isGu = provider?.isGujarati ?? AppTranslations.isGujarati;
-    final schedule = _calculateSchedule();
+    final isGu = watchIsGujarati(context);
+    final schedule = _calculateSchedule(isGu: isGu);
     final isOperating = schedule['isOperating'] as bool? ?? false;
     final isPeak = schedule['isPeak'] as bool? ?? false;
     final firstService = schedule['firstService'] as String? ?? '6:00 AM';
@@ -235,16 +256,33 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
     }
 
     final primaryColor = route.transitType.color;
+    final stopsById = LocalDatabase.instance.stopsById;
+    final originLabel = RouteSearchHelper.endpointLabel(
+      route,
+      origin: true,
+      reversed: _isReversed,
+      isGujarati: isGu,
+      stopsById: stopsById,
+    );
+    final destLabel = RouteSearchHelper.endpointLabel(
+      route,
+      origin: false,
+      reversed: _isReversed,
+      isGujarati: isGu,
+      stopsById: stopsById,
+    );
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('${route.transitType.badgeText} ${route.displayNumber}'),
+        title: Text('${route.transitType.localizedBadgeText(gujarati: isGu)} ${route.displayNumber}'),
       ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 820),
           child: FutureBuilder<List<StopModel>>(
-            future: _stopsFuture,
+            future: (_isReversed && _activeRoute.returnStopIds.isNotEmpty)
+                ? _returnStopsFuture
+                : _stopsFuture,
             builder: (context, snapshot) {
               return CustomScrollView(
                 slivers: [
@@ -284,7 +322,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                           ),
                         ),
                         const Spacer(),
-                        if (widget.route.stopIds.length >= 2) ...[
+                        if (_activeRoute.stopIdsForDirection(reversed: _isReversed).length >= 2) ...[
                           InkWell(
                             onTap: () {
                               final stops = _resolveCurrentOrderedStops();
@@ -321,7 +359,14 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                         InkWell(
                           onTap: () {
                             setState(() {
-                              _isReversed = !_isReversed;
+                              if (_partnerRoute != null) {
+                                _isUsingPartner = !_isUsingPartner;
+                                _activeRoute = _isUsingPartner ? _partnerRoute! : widget.route;
+                                _isReversed = false;
+                                _loadStopsForActiveRoute();
+                              } else {
+                                _isReversed = !_isReversed;
+                              }
                             });
                           },
                           borderRadius: BorderRadius.circular(20),
@@ -352,7 +397,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            _isReversed ? route.destination : route.origin,
+                            originLabel,
                             style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w700, fontSize: 14),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -365,7 +410,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            _isReversed ? route.origin : route.destination,
+                            destLabel,
                             style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w700, fontSize: 14),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -494,8 +539,8 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                           child: Text(
                             isRealGtfs
                                 ? (isGu
-                                    ? 'સત્તાવાર સમય (${_isReversed ? route.destination : route.origin} થી)'
-                                    : 'Scheduled Departures (from ${_isReversed ? route.destination : route.origin})')
+                                    ? 'સત્તાવાર સમય ($originLabel થી)'
+                                    : 'Scheduled Departures (from $originLabel)')
                                 : '${AppTranslations.get('next_departures')} (${AppTranslations.get('est_slots_note')})',
                             style: const TextStyle(
                               fontSize: 11.5,
@@ -597,12 +642,21 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Operating Hours: ${route.operatingHours ?? "06:00 AM - 11:00 PM"}',
-                          style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary, fontWeight: FontWeight.w600),
+                        Expanded(
+                          child: Text(
+                            isGu
+                                ? 'સેવાનો સમય: ${route.operatingHours ?? "06:00 AM - 11:00 PM"}'
+                                : 'Operating Hours: ${route.operatingHours ?? "06:00 AM - 11:00 PM"}',
+                            style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary, fontWeight: FontWeight.w600),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
-                          'Total ${route.stopIds.length} Stations',
+                          isGu
+                              ? 'કુલ ${route.stopIdsForDirection(reversed: _isReversed).length} સ્ટેશન'
+                              : 'Total ${route.stopIdsForDirection(reversed: _isReversed).length} Stations',
                           style: const TextStyle(fontSize: 11.5, color: AppTheme.accentTealDark, fontWeight: FontWeight.w800),
                         ),
                       ],
@@ -628,13 +682,23 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                             child: Text(
                               route.transitType == TransitType.metro
                                   ? (freq >= 30
-                                      ? 'Phase 2 Corridor • Structured Interval Timetable'
-                                      : 'Fixed Track Metro • Peak ~9-10m, Non-Peak ~10-12m')
+                                      ? (isGu
+                                          ? 'ફેઝ ૨ કોરિડોર • નિર્ધારિત સમયપત્રક'
+                                          : 'Phase 2 Corridor • Structured Interval Timetable')
+                                      : (isGu
+                                          ? 'ફિક્સ્ડ ટ્રેક મેટ્રો • પીક ~9-10 મિનિટ, સામાન્ય ~10-12 મિનિટ'
+                                          : 'Fixed Track Metro • Peak ~9-10m, Non-Peak ~10-12m'))
                                   : (route.transitType == TransitType.brts
                                       ? (isRealGtfs
-                                          ? 'Dedicated BRTS Lane • GTFS Origin Timetable'
-                                          : 'Dedicated BRTS Lane • Dedicated Corridor')
-                                      : 'Mixed Road Traffic • Allow 5-10 min commute buffer'),
+                                          ? (isGu
+                                              ? 'ડેડિકેટેડ BRTS લેન • GTFS સમયપત્રક'
+                                              : 'Dedicated BRTS Lane • GTFS Origin Timetable')
+                                          : (isGu
+                                              ? 'ડેડિકેટેડ BRTS લેન • અલગ કોરિડોર'
+                                              : 'Dedicated BRTS Lane • Dedicated Corridor'))
+                                      : (isGu
+                                          ? 'મિક્સ રોડ ટ્રાફિક • મુસાફરીમાં 5-10 મિનિટ વધારાની રાખવી'
+                                          : 'Mixed Road Traffic • Allow 5-10 min commute buffer')),
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
@@ -663,7 +727,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                       hasScrollBody: false,
                       child: Center(
                         child: Text(
-                          'Station sequence loading...',
+                          isGu ? 'સ્ટેશન ક્રમ લોડ થઈ રહ્યો છે...' : 'Station sequence loading...',
                           style: TextStyle(color: Colors.grey.shade600),
                         ),
                       ),
@@ -671,9 +735,12 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                   else
                     _buildStopsSliverList(
                       route: route,
-                      stops: _isReversed ? snapshot.data!.reversed.toList() : snapshot.data!,
+                      stops: (_isReversed && route.returnStopIds.isEmpty)
+                          ? snapshot.data!.reversed.toList()
+                          : snapshot.data!,
                       primaryColor: primaryColor,
                       provider: provider,
+                      isGu: isGu,
                     ),
                 ],
               );
@@ -689,6 +756,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
     required List<StopModel> stops,
     required Color primaryColor,
     required TransitProvider? provider,
+    required bool isGu,
   }) {
     return SliverPadding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -698,6 +766,8 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
             final stop = stops[index];
             final isFirst = index == 0;
             final isLast = index == stops.length - 1;
+            final secondaryName = stop.secondaryName(gujarati: isGu);
+            final displayStopName = stop.displayName(gujarati: isGu);
             final minutesFromStart = (index *
                     (route.transitType == TransitType.metro
                         ? 2.2
@@ -735,7 +805,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            stop.name,
+                            displayStopName,
                             style: TextStyle(
                               fontWeight: isFirst || isLast ? FontWeight.w800 : FontWeight.w600,
                               fontSize: 13.5,
@@ -750,9 +820,9 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                               color: AppTheme.cloudSurface,
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Text(
-                              'INTERCHANGE',
-                              style: TextStyle(
+                            child: Text(
+                              AppTranslations.get('interchange_cap'),
+                              style: const TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w800,
                                 color: AppTheme.obsidian,
@@ -763,10 +833,13 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                     ),
                     subtitle: Row(
                       children: [
-                        if (stop.gujaratiName != null) ...[
-                          Text(
-                            stop.gujaratiName!,
-                            style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
+                        if (secondaryName != null && secondaryName != displayStopName) ...[
+                          Flexible(
+                            child: Text(
+                              secondaryName,
+                              style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                           const SizedBox(width: 8),
                           const Text('•', style: TextStyle(color: AppTheme.textMuted)),
@@ -780,9 +853,9 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                               color: AppTheme.accentTeal,
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Text(
-                              'ORIGIN STOP',
-                              style: TextStyle(
+                            child: Text(
+                              AppTranslations.get('origin_stop_cap'),
+                              style: const TextStyle(
                                 fontSize: 9,
                                 color: Colors.white,
                                 fontWeight: FontWeight.w800,
@@ -791,7 +864,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                           )
                         else
                           Text(
-                            '+$minutesFromStart min',
+                            isGu ? '+$minutesFromStart મિનિટ' : '+$minutesFromStart min',
                             style: const TextStyle(
                               fontSize: 11.5,
                               color: AppTheme.textSecondary,
@@ -806,29 +879,37 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                         if (value == 'from') {
                           provider?.setFromStop(stop);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Starting Point: "${stop.name}"')),
+                            SnackBar(
+                              content: Text(
+                                '${AppTranslations.get('starting_point')}: "$displayStopName"',
+                              ),
+                            ),
                           );
                         } else if (value == 'to') {
                           provider?.setToStop(stop);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Destination: "${stop.name}"')),
+                            SnackBar(
+                              content: Text(
+                                '${AppTranslations.get('destination')}: "$displayStopName"',
+                              ),
+                            ),
                           );
                         } else if (value == 'map') {
                           MapLauncher.openWalkingDirections(context, destination: stop);
                         }
                       },
-                      itemBuilder: (context) => const [
+                      itemBuilder: (context) => [
                         PopupMenuItem(
                           value: 'from',
-                          child: Text('Set as Starting Point'),
+                          child: Text(AppTranslations.get('set_as_starting_point')),
                         ),
                         PopupMenuItem(
                           value: 'to',
-                          child: Text('Set as Destination'),
+                          child: Text(AppTranslations.get('set_as_destination')),
                         ),
                         PopupMenuItem(
                           value: 'map',
-                          child: Text('Walk in Maps'),
+                          child: Text(AppTranslations.get('walk_in_maps_btn')),
                         ),
                       ],
                     ),
