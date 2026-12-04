@@ -8,6 +8,7 @@ import '../data/local_database.dart';
 import '../models/route_model.dart';
 import '../models/stop_model.dart';
 import '../providers/transit_provider.dart';
+import '../widgets/shared/crisp_bottom_nav.dart';
 import '../widgets/shared/timeline_track_painter.dart';
 
 class MetroNetworkScreen extends StatefulWidget {
@@ -114,58 +115,95 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
     );
 
     return Scaffold(
+      backgroundColor: AppTheme.canvasBackground,
+      bottomNavigationBar: const CrispBottomNav(currentIndex: 2),
       appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
         title: Text(AppTranslations.get('metro_network_title')),
-        bottom: TabBar(
-          controller: _tabController,
-          isScrollable: true,
-          indicatorColor: AppTheme.accentTeal,
-          indicatorWeight: 3.5,
-          labelColor: AppTheme.obsidian,
-          unselectedLabelColor: AppTheme.textSecondary,
-          labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-          tabs: [
-            Tab(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF0284C7), shape: BoxShape.circle)),
-                  const SizedBox(width: 8),
-                  Text(AppTranslations.get('blue_line_tab')),
-                ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(48),
+          child: Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(
+                bottom: BorderSide(color: AppTheme.borderSubtle, width: 1.0),
               ),
             ),
-            Tab(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFFDC2626), shape: BoxShape.circle)),
-                  const SizedBox(width: 8),
-                  Text(AppTranslations.get('red_line_tab')),
-                ],
-              ),
+            child: TabBar(
+              controller: _tabController,
+              isScrollable: true,
+              indicatorColor: AppTheme.cobalt,
+              indicatorWeight: 3.0,
+              labelColor: AppTheme.cobalt,
+              unselectedLabelColor: AppTheme.textSecondary,
+              labelStyle:
+                  const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+              tabs: [
+                Tab(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                              color: AppTheme.metroColor,
+                              shape: BoxShape.circle)),
+                      const SizedBox(width: 8),
+                      Text(AppTranslations.get('blue_line_tab')),
+                    ],
+                  ),
+                ),
+                Tab(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                              color: Color(0xFFDC2626),
+                              shape: BoxShape.circle)),
+                      const SizedBox(width: 8),
+                      Text(AppTranslations.get('red_line_tab')),
+                    ],
+                  ),
+                ),
+                Tab(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                              color: Color(0xFFD97706),
+                              shape: BoxShape.circle)),
+                      const SizedBox(width: 8),
+                      Text(AppTranslations.get('phase_2_tab')),
+                    ],
+                  ),
+                ),
+                Tab(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                              color: Color(0xFF7C3AED),
+                              shape: BoxShape.circle)),
+                      const SizedBox(width: 8),
+                      Text(AppTranslations.get('gift_branch_tab')),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            Tab(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFFD97706), shape: BoxShape.circle)),
-                  const SizedBox(width: 8),
-                  Text(AppTranslations.get('phase_2_tab')),
-                ],
-              ),
-            ),
-            Tab(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF7C3AED), shape: BoxShape.circle)),
-                  const SizedBox(width: 8),
-                  Text(AppTranslations.get('gift_branch_tab')),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
       body: TabBarView(
@@ -173,7 +211,7 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
         children: [
           _buildStationList(
             blueLineStops,
-            const Color(0xFF0284C7),
+            AppTheme.metroColor,
             provider.isGujarati ? 'બ્લુ લાઇન' : 'Blue Line',
             route: blueRoute,
           ),
@@ -217,52 +255,97 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
         ? 'દર ~$freqMins મિનિટે'
         : 'Every ~$freqMins Minutes';
 
+    final interchangeCount = stops.where((s) => s.isInterchange).length;
+    final hoursParts = operatingHours.split('-').map((p) => p.trim()).toList();
+    final firstTrain = hoursParts.isNotEmpty ? hoursParts.first : operatingHours;
+    final lastTrain = hoursParts.length > 1 ? hoursParts.last : operatingHours;
+
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 820),
         child: Column(
           children: [
-            // Line Hero Stats Strip in Deep Obsidian (Option C Subway Map Explorer)
+            // Charcoal Corridor Hero Banner (Sabarmati Transit Editorial)
             Container(
-              margin: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              decoration: AppTheme.heroDarkCardDecoration(radius: 14),
-              child: Row(
+              margin: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+              padding: const EdgeInsets.all(15),
+              decoration: AppTheme.heroDarkCardDecoration(radius: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: lineColor,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.subway_rounded, size: 16, color: Colors.white),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      isGu
-                          ? '${stops.length} સ્ટેશન • $lineTitle કોરિડોર'
-                          : '${stops.length} Stations • $lineTitle Corridor',
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          color: lineColor,
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: const Icon(Icons.subway_rounded,
+                            size: 17, color: Colors.white),
                       ),
-                    ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          isGu
+                              ? '${stops.length} સ્ટેશન • $lineTitle કોરિડોર'
+                              : '${stops.length} Stations • $lineTitle Corridor',
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppTheme.cobaltDeep,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          shortFreqLabel,
+                          style: AppTheme.tabularNumberStyle(
+                            fontSize: 11,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
-                      color: Colors.white12,
+                      color: AppTheme.cobaltDeep,
                       borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.white24),
                     ),
-                    child: Text(
-                      shortFreqLabel,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.accentTealLight,
-                      ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _buildCorridorStat(
+                            isGu ? 'પ્રથમ ટ્રેન' : 'FIRST TRAIN',
+                            firstTrain,
+                          ),
+                        ),
+                        Expanded(
+                          child: _buildCorridorStat(
+                            isGu ? 'છેલ્લી ટ્રેન' : 'LAST TRAIN',
+                            lastTrain,
+                          ),
+                        ),
+                        Expanded(
+                          child: _buildCorridorStat(
+                            isGu ? 'ઇન્ટરચેન્જ' : 'INTERCHANGE',
+                            '$interchangeCount',
+                            valueColor: Colors.white,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -273,11 +356,12 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
             Expanded(
               child: ListView.builder(
                 itemCount: stops.length,
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: 6),
                 itemBuilder: (context, index) {
                   final stop = stops[index];
                   final isFirst = index == 0;
                   final isLast = index == stops.length - 1;
+                  final indexTag = (index + 1).toString().padLeft(2, '0');
 
                   return CustomPaint(
                     painter: TimelineTrackPainter(
@@ -285,121 +369,155 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                       isFirst: isFirst,
                       isLast: isLast,
                       isInterchange: stop.isInterchange,
-                      nodeColor: stop.isInterchange ? AppTheme.accentTealPill : Colors.white,
-                      nodeBorderColor: stop.isInterchange ? AppTheme.accentTealDark : lineColor,
+                      nodeColor:
+                          stop.isInterchange ? AppTheme.accentTealPill : Colors.white,
+                      nodeBorderColor:
+                          stop.isInterchange ? AppTheme.accentTealDark : lineColor,
                     ),
                     child: Padding(
                       padding: const EdgeInsets.only(left: 56),
-                      child: Card(
+                      child: Container(
                         margin: const EdgeInsets.fromLTRB(0, 4, 16, 4),
-                        elevation: 0.8,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: stop.isInterchange
-                              ? const BorderSide(color: AppTheme.accentTealBorder, width: 1.5)
-                              : const BorderSide(color: AppTheme.borderSubtle),
+                        decoration: AppTheme.bentoCardDecoration(
+                          radius: 14,
+                          borderColor: stop.isInterchange
+                              ? AppTheme.accentTealBorder
+                              : AppTheme.borderSubtle,
+                          borderWidth: stop.isInterchange ? 1.4 : 1.0,
                         ),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(14),
-                          onTap: () => _showStationDetailsSheet(
-                            context,
-                            stop,
-                            lineColor,
-                            lineTitle,
-                            provider,
-                            operatingHours: operatingHours,
-                            frequencyLabel: fullFreqLabel,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Flexible(
-                                            child: Text(
-                                              stop.displayName(gujarati: provider.isGujarati),
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.w700,
-                                                fontSize: 14,
-                                                color: AppTheme.obsidian,
-                                              ),
-                                            ),
-                                          ),
-                                          if (stop.isInterchange) ...[
-                                            const SizedBox(width: 8),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                              decoration: BoxDecoration(
-                                                color: AppTheme.obsidian,
-                                                borderRadius: BorderRadius.circular(8),
-                                              ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => _showStationDetailsSheet(
+                              context,
+                              stop,
+                              lineColor,
+                              lineTitle,
+                              provider,
+                              operatingHours: operatingHours,
+                              frequencyLabel: fullFreqLabel,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 11),
+                              child: Row(
+                                children: [
+                                  Text(
+                                    indexTag,
+                                    style: AppTheme.tabularNumberStyle(
+                                      fontSize: 12,
+                                      color: stop.isInterchange
+                                          ? AppTheme.accentTealDark
+                                          : AppTheme.textMuted,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Flexible(
                                               child: Text(
-                                                provider.isGujarati ? 'ઇન્ટરચેન્જ' : 'INTERCHANGE',
+                                                stop.displayName(
+                                                    gujarati:
+                                                        provider.isGujarati),
                                                 style: const TextStyle(
-                                                  fontSize: 9,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: AppTheme.accentTealLight,
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 14,
+                                                  color: AppTheme.obsidian,
                                                 ),
                                               ),
                                             ),
+                                            if (stop.isInterchange) ...[
+                                              const SizedBox(width: 8),
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 7,
+                                                        vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: AppTheme.cobaltSoft,
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  provider.isGujarati
+                                                      ? 'ઇન્ટરચેન્જ'
+                                                      : 'INTERCHANGE',
+                                                  style: const TextStyle(
+                                                    fontSize: 9,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: AppTheme
+                                                        .onCobaltSoft,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ],
-                                        ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          provider.isGujarati
+                                              ? stop.name
+                                              : (stop.gujaratiName ?? ''),
+                                          style: const TextStyle(
+                                              fontSize: 12,
+                                              color: AppTheme.textSecondary),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuButton<String>(
+                                    icon: const Icon(Icons.more_vert_rounded,
+                                        size: 20, color: AppTheme.textMuted),
+                                    onSelected: (value) {
+                                      final dispName =
+                                          stop.displayName(gujarati: isGu);
+                                      if (value == 'from') {
+                                        provider.setFromStop(stop);
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              isGu
+                                                  ? '"$dispName" પ્રસ્થાન સ્ટોપ તરીકે સેટ થયું'
+                                                  : 'Set "${stop.name}" as Starting Point',
+                                            ),
+                                          ),
+                                        );
+                                      } else if (value == 'to') {
+                                        provider.setToStop(stop);
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              isGu
+                                                  ? '"$dispName" ગંતવ્ય તરીકે સેટ થયું'
+                                                  : 'Set "${stop.name}" as Destination',
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    },
+                                    itemBuilder: (context) => [
+                                      PopupMenuItem(
+                                        value: 'from',
+                                        child: Text(AppTranslations.get(
+                                            'set_as_starting_point')),
                                       ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        provider.isGujarati
-                                            ? stop.name
-                                            : (stop.gujaratiName ?? ''),
-                                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                                      PopupMenuItem(
+                                        value: 'to',
+                                        child: Text(AppTranslations.get(
+                                            'set_as_destination')),
                                       ),
                                     ],
                                   ),
-                                ),
-                                PopupMenuButton<String>(
-                                  icon: const Icon(Icons.more_vert_rounded, size: 20),
-                                  onSelected: (value) {
-                                    final dispName = stop.displayName(gujarati: isGu);
-                                    if (value == 'from') {
-                                      provider.setFromStop(stop);
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            isGu
-                                                ? '"$dispName" પ્રસ્થાન સ્ટોપ તરીકે સેટ થયું'
-                                                : 'Set "${stop.name}" as Starting Point',
-                                          ),
-                                        ),
-                                      );
-                                    } else if (value == 'to') {
-                                      provider.setToStop(stop);
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            isGu
-                                                ? '"$dispName" ગંતવ્ય તરીકે સેટ થયું'
-                                                : 'Set "${stop.name}" as Destination',
-                                          ),
-                                        ),
-                                      );
-                                    }
-                                  },
-                                  itemBuilder: (context) => [
-                                    PopupMenuItem(
-                                      value: 'from',
-                                      child: Text(AppTranslations.get('set_as_starting_point')),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'to',
-                                      child: Text(AppTranslations.get('set_as_destination')),
-                                    ),
-                                  ],
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -412,6 +530,36 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildCorridorStat(String label, String value,
+      {Color valueColor = Colors.white}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 9.5,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF9CA3AF),
+            letterSpacing: 0.5,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: AppTheme.tabularNumberStyle(
+            fontSize: 12,
+            color: valueColor,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
     );
   }
 
@@ -553,7 +701,7 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
                     Expanded(
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.obsidian,
+                          backgroundColor: AppTheme.cobalt,
                           foregroundColor: Colors.white,
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),

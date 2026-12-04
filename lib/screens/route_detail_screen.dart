@@ -39,7 +39,14 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
     final destName = plan.destination.displayName(gujarati: isGu);
 
     return Scaffold(
+      backgroundColor: AppTheme.canvasBackground,
       appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        shape: const Border(
+          bottom: BorderSide(color: AppTheme.borderSubtle, width: 1.0),
+        ),
         title: Text(AppTranslations.get('journey_details')),
         actions: [
           if (plan.legs.isNotEmpty)
@@ -69,14 +76,14 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // Top Obsidian Boarding-Pass Hero Card (Unique Journey Ticket Layout)
+            // Top Charcoal Boarding-Pass Hero Card (Stitch Journey Details)
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 820),
                 child: Container(
-                  margin: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                  margin: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                   padding: const EdgeInsets.all(18),
-                  decoration: AppTheme.heroDarkCardDecoration(radius: 22),
+                  decoration: AppTheme.heroDarkCardDecoration(radius: 18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -85,9 +92,9 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 11, vertical: 5),
+                                horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(
-                              color: AppTheme.accentTeal,
+                              color: AppTheme.cobaltDeep,
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Row(
@@ -109,10 +116,11 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
+                                horizontal: 9, vertical: 4),
                             decoration: BoxDecoration(
                               color: Colors.white10,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: Colors.white12),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -141,6 +149,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
                           height: 1.25,
+                          letterSpacing: -0.2,
                         ),
                       ),
                       const SizedBox(height: 5),
@@ -153,37 +162,35 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                                 ? '${plan.legs.length} લેગ ટ્રાન્સફર સાથે • ${plan.totalStopsCount} સ્ટોપ'
                                 : '${plan.legs.length} legs with interchange • ${plan.totalStopsCount} stops'),
                         style: const TextStyle(
-                          color: Color(0xFF94A3B8),
+                          color: AppTheme.cobaltSoft,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                       const SizedBox(height: 16),
 
-                      // 3 Stat Tiles Inside Boarding Pass (Time • Fare • Stops)
+                      // 3 Structured Dark Stat Tiles (Duration • Est. Fare • Stops)
                       Row(
                         children: [
                           Expanded(
                             child: _buildBoardingStatTile(
-                              value: '${plan.totalMinutes}',
-                              label: AppTranslations.get('mins'),
-                              bgColor: AppTheme.accentTeal,
+                              eyebrow: isGu ? 'સમય' : 'DURATION',
+                              value: '${plan.totalMinutes} ${AppTranslations.get('mins')}',
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: _buildBoardingStatTile(
+                              eyebrow: isGu ? 'અંદાજિત ભાડું' : 'EST. FARE',
                               value: '₹${plan.totalFare.toStringAsFixed(0)}',
-                              label: isGu ? 'અંદાજિત ભાડું' : 'Est. Fare',
-                              bgColor: const Color(0xFF059669),
+                              accentValueColor: Colors.white,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: _buildBoardingStatTile(
+                              eyebrow: AppTranslations.get('stops').toUpperCase(),
                               value: '${plan.totalStopsCount}',
-                              label: AppTranslations.get('stops'),
-                              bgColor: const Color(0xFF334155),
                             ),
                           ),
                         ],
@@ -199,27 +206,23 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 820),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: AppTheme.accentTealSurface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppTheme.accentTealBorder),
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    decoration: AppTheme.softTealCardDecoration(radius: 12),
                     child: Row(
                       children: [
-                        const Icon(Icons.info_outline_rounded,
-                            size: 14, color: AppTheme.accentTealDark),
-                        const SizedBox(width: 6),
+                        const Icon(Icons.schedule_rounded,
+                            size: 15, color: AppTheme.accentTealDark),
+                        const SizedBox(width: 7),
                         Expanded(
                           child: Text(
                             AppTranslations.get('offline_schedule_notice'),
                             style: const TextStyle(
                               color: AppTheme.accentTealDark,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -235,7 +238,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 820),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -250,29 +253,19 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                           ),
                       ],
                       const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade50,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.grey.shade300),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.info_outline_rounded, size: 16, color: Colors.grey.shade600),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                isGu
-                                    ? '* ભાડા અને મુસાફરી સમય અંદાજિત છે.'
-                                    : '* Fares and travel times are estimated.',
-                                style: TextStyle(fontSize: 11, color: Colors.grey.shade700, fontStyle: FontStyle.italic),
-                              ),
-                            ),
-                          ],
+                      Center(
+                        child: Text(
+                          isGu
+                              ? '* ભાડા અને મુસાફરી સમય અંદાજિત છે.'
+                              : '* Fares and travel times are estimated.',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: AppTheme.textMuted,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 18),
                     ],
                   ),
                 ),
@@ -286,66 +279,69 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
 
   Widget _buildLegSection({required TripLeg leg, required int legIndex, required bool isGujarati}) {
     final isExpanded = _expandedLegs[legIndex] ?? false;
+    final modeColor = AppTheme.modeColor(leg.transitType);
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x08000000), // black ~3% opacity
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Leg Header
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Color.alphaBlend(leg.transitType.color.withAlpha(15), Colors.white),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(16),
-                topRight: Radius.circular(16),
+      decoration: AppTheme.bentoCardDecoration(radius: 16),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(15),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Leg Header
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: const BoxDecoration(
+                color: AppTheme.canvasBackground,
+                border: Border(
+                  bottom: BorderSide(color: AppTheme.borderSubtle, width: 1.0),
+                ),
               ),
-            ),
             child: Row(
               children: [
-                CircleAvatar(
-                  backgroundColor: leg.transitType.color,
-                  radius: 16,
-                  child: Icon(leg.transitType.icon, color: Colors.white, size: 18),
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: AppTheme.softTint(modeColor, alpha: 24),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(leg.transitType.icon, color: modeColor, size: 18),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 11),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          TransitBadge(transitType: leg.transitType, fontSize: 11),
+                          TransitBadge(
+                            transitType: leg.transitType,
+                            fontSize: 10.5,
+                            solid: true,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               _cleanDisplayNumber(leg.routeNumber, leg.transitType),
-                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                              style: AppTheme.tabularNumberStyle(
+                                fontSize: 14,
+                                color: AppTheme.obsidian,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       Text(
                         isGujarati
                             ? '${leg.fromStop.displayName(gujarati: true)} ➔ ${leg.toStop.displayName(gujarati: true)}'
                             : leg.routeName,
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                        style: const TextStyle(
+                            fontSize: 12, color: AppTheme.textSecondary),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -353,7 +349,8 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                         const SizedBox(height: 4),
                         Row(
                           children: [
-                            const Icon(Icons.schedule_rounded, size: 12, color: Color(0xFFB45309)),
+                            const Icon(Icons.schedule_rounded,
+                                size: 12, color: Color(0xFFD97706)),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
@@ -378,13 +375,20 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                   children: [
                     Text(
                       '~${leg.estimatedMinutes} ${AppTranslations.get('min')}',
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                      style: AppTheme.tabularNumberStyle(
+                        fontSize: 14,
+                        color: AppTheme.obsidian,
+                      ),
                     ),
                     Text(
                       isGujarati
                           ? '₹${leg.estimatedFare.toStringAsFixed(0)} (અંદાજિત)'
                           : '₹${leg.estimatedFare.toStringAsFixed(0)} Est.',
-                      style: TextStyle(fontSize: 12, color: Colors.green.shade700, fontWeight: FontWeight.w600),
+                      style: AppTheme.tabularNumberStyle(
+                        fontSize: 11.5,
+                        color: AppTheme.emeraldSuccessText,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ],
                 ),
@@ -394,7 +398,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
 
           // Stations list
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
             child: Column(
               children: [
                 // Boarding Stop
@@ -404,49 +408,54 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                   actionText: isGujarati
                       ? '${leg.transitType.localizedBadgeText(gujarati: true)} ${leg.displayNumber} માં બેસો'
                       : 'Board ${leg.routeNumber}',
-                  color: leg.transitType.color,
+                  color: modeColor,
                   isGujarati: isGujarati,
                   showWalkMapButton: legIndex == 0,
                 ),
 
-                // Intermediate Stops Dropdown
+                // Intermediate Stops Dropdown (Recessed Soft Sand Bar matching Stitch)
                 if (leg.intermediateStops.isNotEmpty) ...[
+                  const SizedBox(height: 10),
                   InkWell(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(10),
                     onTap: () {
                       setState(() {
                         _expandedLegs[legIndex] = !isExpanded;
                       });
                     },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: AppTheme.cloudSurface,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                       child: Row(
                         children: [
-                          Container(
-                            width: 24,
-                            alignment: Alignment.center,
-                            child: Icon(
-                              Icons.more_vert_rounded,
-                              color: leg.transitType.color.withAlpha(153),
-                              size: 20,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            isGujarati
-                                ? '${leg.intermediateStops.length} વચ્ચેના સ્ટોપ'
-                                : '${leg.intermediateStops.length} intermediate stops',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.blueGrey.shade600,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
                           Icon(
-                            isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                            Icons.more_vert_rounded,
+                            color: modeColor,
                             size: 18,
-                            color: Colors.blueGrey.shade600,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              isGujarati
+                                  ? '${leg.intermediateStops.length} વચ્ચેના સ્ટોપ'
+                                  : '${leg.intermediateStops.length} intermediate stops',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: AppTheme.obsidian,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            isExpanded
+                                ? Icons.keyboard_arrow_up_rounded
+                                : Icons.keyboard_arrow_down_rounded,
+                            size: 18,
+                            color: AppTheme.textSecondary,
                           ),
                         ],
                       ),
@@ -455,16 +464,20 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
 
                   if (isExpanded)
                     Padding(
-                      padding: const EdgeInsets.only(left: 36, bottom: 8),
+                      padding: const EdgeInsets.fromLTRB(14, 8, 8, 4),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: leg.intermediateStops
                             .map(
                               (s) => Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 3),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 3),
                                 child: Text(
                                   '• ${s.displayName(gujarati: isGujarati)}',
-                                  style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+                                  style: const TextStyle(
+                                      color: AppTheme.textSecondary,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w500),
                                 ),
                               ),
                             )
@@ -473,7 +486,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                     ),
                 ],
 
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
 
                 // Alight / Arrival Stop
                 _buildStationRow(
@@ -482,13 +495,14 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                   actionText: isGujarati
                       ? '${leg.toStop.displayName(gujarati: true)} પહોંચ્યા'
                       : 'Arrive at ${leg.toStop.name}',
-                  color: leg.transitType.color,
+                  color: AppTheme.destRed,
                   isGujarati: isGujarati,
                 ),
               ],
             ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -588,35 +602,37 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
   }
 
   Widget _buildBoardingStatTile({
+    required String eyebrow,
     required String value,
-    required String label,
-    required Color bgColor,
+    Color accentValueColor = Colors.white,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
       decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(14),
+        color: AppTheme.cobaltDeep,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white24),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            value,
+            eyebrow,
             style: const TextStyle(
-              color: Colors.white,
-              fontSize: 15,
+              color: AppTheme.cobaltSoft,
+              fontSize: 9.5,
               fontWeight: FontWeight.w800,
+              letterSpacing: 0.6,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 3),
           Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
+            value,
+            style: AppTheme.tabularNumberStyle(
+              fontSize: 15,
+              color: accentValueColor,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -830,7 +846,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.obsidian,
+                        backgroundColor: AppTheme.cobalt,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -987,7 +1003,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.obsidian,
+                          backgroundColor: AppTheme.cobalt,
                           foregroundColor: Colors.white,
                           elevation: 0,
                           minimumSize: const Size(0, 44),

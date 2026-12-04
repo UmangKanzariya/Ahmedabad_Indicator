@@ -165,25 +165,34 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
         : <TripPlan>[];
 
     return Scaffold(
+      backgroundColor: AppTheme.canvasBackground,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
+        shape: const Border(
+          bottom: BorderSide(color: AppTheme.borderSubtle, width: 1.0),
+        ),
         title: Text(
           AppTranslations.get('available_routes'),
           style: const TextStyle(
-            color: Color(0xFF0F172A),
+            color: AppTheme.obsidian,
             fontSize: 18,
             fontWeight: FontWeight.w800,
+            letterSpacing: -0.2,
           ),
         ),
-        iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
+        iconTheme: const IconThemeData(color: AppTheme.obsidian),
         actions: [
           if (from != null && to != null)
             IconButton(
               icon: Icon(
-                provider.isCurrentFavorite(from, to) ? Icons.star_rounded : Icons.star_border_rounded,
-                color: provider.isCurrentFavorite(from, to) ? AppTheme.accentTeal : AppTheme.textSecondary,
+                provider.isCurrentFavorite(from, to)
+                    ? Icons.star_rounded
+                    : Icons.star_border_rounded,
+                color: provider.isCurrentFavorite(from, to)
+                    ? const Color(0xFFF59E0B)
+                    : AppTheme.textSecondary,
                 size: 24,
               ),
               tooltip: provider.isGujarati
@@ -195,39 +204,25 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
       ),
       body: Column(
         children: [
-          // Header showing From -> To (Interactive 1-Tap in-place stop selector - Clean Light Design)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(24),
-                bottomRight: Radius.circular(24),
-              ),
-              border: Border.fromBorderSide(
-                BorderSide(color: Color(0xFFE2E8F0), width: 1.0),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x0C0F172A),
-                  blurRadius: 16,
-                  offset: Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 820),
+          // Interactive Trip Summary Card (Stitch Sabarmati Editorial)
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: AppTheme.bentoCardDecoration(radius: 16),
                 child: Row(
                   children: [
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Origin Interactive Tap Tile
                           InkWell(
                             onTap: () async {
-                              final StopModel? picked = await Navigator.push<StopModel>(
+                              final StopModel? picked =
+                                  await Navigator.push<StopModel>(
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) => StopPickerScreen(
@@ -244,59 +239,61 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
                             },
                             borderRadius: BorderRadius.circular(8),
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 5, horizontal: 2),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.trip_origin_rounded, size: 14, color: Color(0xFF10B981)),
+                                  const Icon(Icons.trip_origin_rounded,
+                                      size: 14, color: AppTheme.originGreen),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      from?.displayName(gujarati: provider.isGujarati) ??
-                                          (provider.isGujarati ? 'પ્રસ્થાન' : 'Origin'),
-                                      style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w700, fontSize: 14),
+                                      from?.displayName(
+                                              gujarati: provider.isGujarati) ??
+                                          (provider.isGujarati
+                                              ? 'પ્રસ્થાન'
+                                              : 'Origin'),
+                                      style: const TextStyle(
+                                          color: AppTheme.obsidian,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13.5),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                   const SizedBox(width: 6),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 3),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFECFDF5),
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: const Color(0xFFA7F3D0)),
+                                      color: AppTheme.cloudSurface,
+                                      borderRadius: BorderRadius.circular(7),
+                                      border: Border.all(
+                                          color: AppTheme.borderSubtle),
                                     ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(Icons.edit_outlined, size: 11, color: Color(0xFF059669)),
-                                        const SizedBox(width: 3),
-                                        Text(
-                                          provider.isGujarati ? 'બદલો' : 'Change',
-                                          style: const TextStyle(fontSize: 10, color: Color(0xFF059669), fontWeight: FontWeight.w700),
-                                        ),
-                                      ],
+                                    child: Text(
+                                      provider.isGujarati ? 'બદલો' : 'Change',
+                                      style: const TextStyle(
+                                          fontSize: 10.5,
+                                          color: AppTheme.obsidian,
+                                          fontWeight: FontWeight.w700),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
                           ),
-                          const Padding(
-                            padding: EdgeInsets.only(left: 10),
-                            child: SizedBox(
-                              height: 6,
-                              child: VerticalDivider(color: Color(0xFFE2E8F0), thickness: 1.5),
-                            ),
-                          ),
-                          // Destination Interactive Tap Tile
+                          const Divider(
+                              height: 10, color: AppTheme.borderSubtle),
                           InkWell(
                             onTap: () async {
-                              final StopModel? picked = await Navigator.push<StopModel>(
+                              final StopModel? picked =
+                                  await Navigator.push<StopModel>(
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) => StopPickerScreen(
-                                    title: AppTranslations.get('select_destination'),
+                                    title: AppTranslations.get(
+                                        'select_destination'),
                                     initialType: TransitType.all,
                                   ),
                                 ),
@@ -309,38 +306,44 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
                             },
                             borderRadius: BorderRadius.circular(8),
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 5, horizontal: 2),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.location_on_rounded, size: 14, color: Color(0xFFEF4444)),
+                                  const Icon(Icons.location_on_rounded,
+                                      size: 14, color: AppTheme.destRed),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      to?.displayName(gujarati: provider.isGujarati) ??
-                                          (provider.isGujarati ? 'ગંતવ્ય' : 'Destination'),
-                                      style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w700, fontSize: 14),
+                                      to?.displayName(
+                                              gujarati: provider.isGujarati) ??
+                                          (provider.isGujarati
+                                              ? 'ગંતવ્ય'
+                                              : 'Destination'),
+                                      style: const TextStyle(
+                                          color: AppTheme.obsidian,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13.5),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                   const SizedBox(width: 6),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 3),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFFEF2F2),
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: const Color(0xFFFECACA)),
+                                      color: AppTheme.cloudSurface,
+                                      borderRadius: BorderRadius.circular(7),
+                                      border: Border.all(
+                                          color: AppTheme.borderSubtle),
                                     ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(Icons.edit_outlined, size: 11, color: Color(0xFFDC2626)),
-                                        const SizedBox(width: 3),
-                                        Text(
-                                          provider.isGujarati ? 'બદલો' : 'Change',
-                                          style: const TextStyle(fontSize: 10, color: Color(0xFFDC2626), fontWeight: FontWeight.w700),
-                                        ),
-                                      ],
+                                    child: Text(
+                                      provider.isGujarati ? 'બદલો' : 'Change',
+                                      style: const TextStyle(
+                                          fontSize: 10.5,
+                                          color: AppTheme.obsidian,
+                                          fontWeight: FontWeight.w700),
                                     ),
                                   ),
                                 ],
@@ -350,14 +353,16 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Container(
                       decoration: BoxDecoration(
-                        color: AppTheme.cloudSurface,
-                        borderRadius: BorderRadius.circular(12),
+                        color: AppTheme.cobaltSoft,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppTheme.cobaltBorder),
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.swap_vert_rounded, color: AppTheme.obsidian),
+                        icon: const Icon(Icons.swap_vert_rounded,
+                            color: AppTheme.onCobaltSoft),
                         tooltip: provider.isGujarati
                             ? 'પ્રસ્થાન અને ગંતવ્ય બદલો'
                             : 'Swap Origin and Destination',
@@ -375,44 +380,45 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
           ),
 
           // Filters Tab Bar (Horizontal Scroll / Tap / Swipe Support)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: Colors.white,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 820),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _buildFilterButton(
-                        0,
-                        'All',
-                        displayTitle: AppTranslations.get('all_filter'),
-                        badge: '${allPlans.length}',
-                      ),
-                      const SizedBox(width: 8),
-                      _buildFilterButton(
-                        1,
-                        'Direct',
-                        displayTitle: AppTranslations.get('direct_filter'),
-                        badge: '${directPlans.length}',
-                      ),
-                      const SizedBox(width: 8),
-                      _buildFilterButton(
-                        2,
-                        'Fastest',
-                        displayTitle: AppTranslations.get('fastest_filter'),
-                        icon: Icons.bolt_rounded,
-                        badge: fastestPlans.isNotEmpty ? '1' : null,
-                      ),
-                    ],
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _buildFilterButton(
+                          0,
+                          'All',
+                          displayTitle: AppTranslations.get('all_filter'),
+                          badge: '${allPlans.length}',
+                        ),
+                        const SizedBox(width: 8),
+                        _buildFilterButton(
+                          1,
+                          'Direct',
+                          displayTitle: AppTranslations.get('direct_filter'),
+                          badge: '${directPlans.length}',
+                        ),
+                        const SizedBox(width: 8),
+                        _buildFilterButton(
+                          2,
+                          'Fastest',
+                          displayTitle: AppTranslations.get('fastest_filter'),
+                          icon: Icons.bolt_rounded,
+                          badge: fastestPlans.isNotEmpty ? '1' : null,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-          const Divider(height: 1),
 
           // Universal Proactive Smart Suggestion Banner:
           // Shows when origin has 0 direct routes, but an adjacent walking stop has direct buses!
@@ -515,24 +521,32 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
     );
   }
 
-  Widget _buildFilterButton(int pageIndex, String filterKey, {String? displayTitle, String? badge, IconData? icon}) {
+  Widget _buildFilterButton(int pageIndex, String filterKey,
+      {String? displayTitle, String? badge, IconData? icon}) {
     final isSelected = _activePageIndex == pageIndex;
     final title = displayTitle ?? filterKey;
     return InkWell(
       onTap: () => _onFilterTabTapped(pageIndex),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(10),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.obsidian : AppTheme.cloudSurface,
-          borderRadius: BorderRadius.circular(20),
+          color: isSelected ? AppTheme.cobalt : Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected ? AppTheme.cobalt : AppTheme.borderSubtle,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 14, color: isSelected ? AppTheme.accentTealLight : AppTheme.accentTeal),
+              Icon(icon,
+                  size: 14,
+                  color: isSelected
+                      ? Colors.white
+                      : AppTheme.cobalt),
               const SizedBox(width: 4),
             ],
             Text(
@@ -540,23 +554,23 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
               style: TextStyle(
                 color: isSelected ? Colors.white : AppTheme.obsidian,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                fontSize: 13,
+                fontSize: 12.5,
               ),
             ),
             if (badge != null) ...[
               const SizedBox(width: 6),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(
-                  color: isSelected ? Colors.white24 : Colors.white,
-                  borderRadius: BorderRadius.circular(10),
+                  color: isSelected ? Colors.white24 : AppTheme.cloudSurface,
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   badge,
-                  style: TextStyle(
+                  style: AppTheme.tabularNumberStyle(
                     color: isSelected ? Colors.white : AppTheme.obsidian,
                     fontSize: 11,
-                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),

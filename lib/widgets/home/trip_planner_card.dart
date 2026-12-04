@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
-import '../../core/constants.dart';
 import '../../core/app_translations.dart';
 import '../../models/stop_model.dart';
 import '../../providers/transit_provider.dart';
 import '../../screens/route_results_screen.dart';
 import '../../screens/stop_picker_screen.dart';
 import '../near_me_sheet.dart';
-import '../transit_badge.dart';
 
 class TripPlannerCard extends StatelessWidget {
   const TripPlannerCard({super.key});
@@ -16,514 +14,305 @@ class TripPlannerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TransitProvider>();
+    final isGu = provider.isGujarati;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Preferred Transport Mode Label
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text(
-            AppTranslations.get('transport_mode_label'),
-            style: const TextStyle(
-              color: Color(0xFF64748B),
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.3,
-            ),
-          ),
-        ),
-
-        // 1. Transit Mode Filter Selector
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: TransitType.values.map((type) {
-              final isSelected = provider.selectedTransitType == type;
-              final activeColor =
-                  type == TransitType.all ? AppTheme.accentTeal : type.color;
-
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: InkWell(
-                  onTap: () => provider.setTransitType(type),
-                  borderRadius: BorderRadius.circular(20),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: isSelected ? activeColor : AppTheme.cloudSurface,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: isSelected ? activeColor : Colors.transparent,
-                        width: 1.2,
-                      ),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: activeColor.withAlpha(45),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          type.icon,
-                          size: 15,
-                          color: isSelected
-                              ? Colors.white
-                              : AppTheme.textSecondary,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          type.localizedName(gujarati: provider.isGujarati),
-                          style: TextStyle(
-                            color: isSelected
-                                ? Colors.white
-                                : AppTheme.obsidian,
-                            fontWeight: isSelected
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        const SizedBox(height: 14),
-
-        // 2. Header with Near Me (GPS) & Clear All
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        // 1. Stacked From / To Card on Crisp Ice Canvas (#F4F7FB) + Floating Circular Swap
+        Stack(
+          alignment: Alignment.centerRight,
           children: [
-            Row(
-              children: [
-                Text(
-                  AppTranslations.get('stations_stops'),
-                  style: const TextStyle(
-                    color: Color(0xFF0F172A),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                if (provider.fromStop != null || provider.toStop != null) ...[
-                  const SizedBox(width: 8),
-                  InkWell(
-                    onTap: () {
-                      provider.setFromStop(null);
-                      provider.setToStop(null);
-                    },
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFEE2E2), // Red 100
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFFECACA)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.close_rounded,
-                              size: 11, color: Color(0xFFDC2626)),
-                          const SizedBox(width: 2),
-                          Text(
-                            AppTranslations.get('clear_all'),
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFFDC2626),
-                            ),
+            Container(
+              decoration: BoxDecoration(
+                color: AppTheme.canvasBackground,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.borderSubtle),
+              ),
+              child: Column(
+                children: [
+                  _buildStopRow(
+                    context: context,
+                    isGu: isGu,
+                    dotColor: AppTheme.amtsColor,
+                    eyebrow: isGu ? 'ક્યાંથી' : 'FROM',
+                    placeholder: AppTranslations.get('from_placeholder'),
+                    stop: provider.fromStop,
+                    topRadius: true,
+                    onClear: provider.fromStop != null
+                        ? () => provider.setFromStop(null)
+                        : null,
+                    onTap: () async {
+                      final StopModel? selected = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => StopPickerScreen(
+                            title: AppTranslations.get('choose_starting_point'),
+                            initialType: provider.selectedTransitType,
                           ),
-                        ],
-                      ),
-                    ),
+                        ),
+                      );
+                      if (selected != null) {
+                        provider.setFromStop(selected);
+                      }
+                    },
+                  ),
+                  const Divider(height: 1, thickness: 1, color: AppTheme.borderSubtle),
+                  _buildStopRow(
+                    context: context,
+                    isGu: isGu,
+                    dotColor: AppTheme.brtsColor,
+                    eyebrow: isGu ? 'ક્યાં સુધી' : 'TO',
+                    placeholder: AppTranslations.get('to_placeholder'),
+                    stop: provider.toStop,
+                    topRadius: false,
+                    onClear: provider.toStop != null
+                        ? () => provider.setToStop(null)
+                        : null,
+                    onTap: () async {
+                      final StopModel? selected = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => StopPickerScreen(
+                            title: AppTranslations.get('choose_destination'),
+                            initialType: provider.selectedTransitType,
+                          ),
+                        ),
+                      );
+                      if (selected != null) {
+                        provider.setToStop(selected);
+                      }
+                    },
                   ),
                 ],
-              ],
+              ),
             ),
-            InkWell(
-              onTap: () {
-                NearMeSheet.show(
-                  context,
-                  initialFilter: provider.selectedTransitType,
-                  onSelectFrom: (stop) => provider.setFromStop(stop),
-                  onSelectTo: (stop) => provider.setToStop(stop),
-                );
-              },
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppTheme.accentTealSurface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.accentTealBorder),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.my_location_rounded,
-                        size: 14, color: AppTheme.accentTealDark),
-                    const SizedBox(width: 4),
-                    Text(
-                      AppTranslations.get('near_me'),
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.accentTealDark,
-                      ),
+
+            // Floating Circular Swap Button sitting over divider edge
+            Positioned(
+              right: 38,
+              child: Material(
+                color: Colors.white,
+                shape: const CircleBorder(),
+                elevation: 1.5,
+                shadowColor: const Color(0x140F172A),
+                child: InkWell(
+                  onTap: provider.swapStops,
+                  customBorder: const CircleBorder(),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppTheme.borderSubtle),
                     ),
-                  ],
+                    child: const Icon(
+                      Icons.swap_vert_rounded,
+                      size: 18,
+                      color: AppTheme.cobalt,
+                    ),
+                  ),
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
 
-        // 3. Connected Route Stepper Card ("Boarding Pass" MyBus Style)
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x1F0F172A),
-                blurRadius: 18,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
-          padding: const EdgeInsets.all(14),
-          child: Stack(
-            alignment: Alignment.centerRight,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // Left: Connected Timeline Column
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Origin Node (Green halo)
-                      Container(
-                        width: 18,
-                        height: 18,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Color(0x3310B981),
-                        ),
-                        child: Center(
-                          child: Container(
-                            width: 10,
-                            height: 10,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Color(0xFF10B981),
-                            ),
-                          ),
-                        ),
-                      ),
-                      // Connecting dotted line
-                      Container(
-                        width: 2,
-                        height: 48,
-                        margin: const EdgeInsets.symmetric(vertical: 4),
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            return Column(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: List.generate(5, (_) {
-                                return Container(
-                                  width: 2,
-                                  height: 5,
-                                  decoration: BoxDecoration(
-                                    color: Colors.grey.shade300,
-                                    borderRadius: BorderRadius.circular(1),
-                                  ),
-                                );
-                              }),
-                            );
-                          },
-                        ),
-                      ),
-                      // Destination Node (Red halo)
-                      Container(
-                        width: 18,
-                        height: 18,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Color(0x33EF4444),
-                        ),
-                        child: Center(
-                          child: Container(
-                            width: 10,
-                            height: 10,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Color(0xFFEF4444),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 12),
-
-                  // Middle: From and To Station Inputs
-                  Expanded(
-                    child: Column(
-                      children: [
-                        _buildStationTile(
-                          context: context,
-                          isGujarati: provider.isGujarati,
-                          label: AppTranslations.get('from_label'),
-                          placeholder: AppTranslations.get('from_placeholder'),
-                          accentColor: const Color(0xFF10B981),
-                          stop: provider.fromStop,
-                          onClear: provider.fromStop != null
-                              ? () => provider.setFromStop(null)
-                              : null,
-                          onTap: () async {
-                            final StopModel? selected = await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => StopPickerScreen(
-                                  title: AppTranslations.get('choose_starting_point'),
-                                  initialType: provider.selectedTransitType,
-                                ),
-                              ),
-                            );
-                            if (selected != null) {
-                              provider.setFromStop(selected);
-                            }
-                          },
-                        ),
-                        const Divider(height: 14, color: Color(0xFFF1F5F9)),
-                        _buildStationTile(
-                          context: context,
-                          isGujarati: provider.isGujarati,
-                          label: AppTranslations.get('to_label'),
-                          placeholder: AppTranslations.get('to_placeholder'),
-                          accentColor: const Color(0xFFEF4444),
-                          stop: provider.toStop,
-                          onClear: provider.toStop != null
-                              ? () => provider.setToStop(null)
-                              : null,
-                          onTap: () async {
-                            final StopModel? selected = await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => StopPickerScreen(
-                                  title: AppTranslations.get('choose_destination'),
-                                  initialType: provider.selectedTransitType,
-                                ),
-                              ),
-                            );
-                            if (selected != null) {
-                              provider.setToStop(selected);
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 44), // Space for floating swap button
-                ],
-              ),
-
-              // Floating Circular Swap Button
-              Positioned(
-                right: 2,
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: provider.swapStops,
-                    borderRadius: BorderRadius.circular(22),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: AppTheme.cloudSurface,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
-                      ),
-                      child: const Icon(Icons.swap_vert_rounded, size: 21, color: AppTheme.obsidian),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
         const SizedBox(height: 14),
 
-        // 4. Primary Action Pill Button (Deep Obsidian CTA with Mobility Teal Highlight)
-        Container(
-          width: double.infinity,
-          height: 52,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(26),
-            color: AppTheme.obsidian,
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x2E0F172A),
-                blurRadius: 14,
-                offset: Offset(0, 6),
-              ),
-            ],
-          ),
-          child: ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.transparent,
-              foregroundColor: Colors.white,
-              shadowColor: Colors.transparent,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(26)),
-              elevation: 0,
-            ),
-            onPressed: () async {
-              if (provider.fromStop == null || provider.toStop == null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      provider.isGujarati
-                          ? 'કૃપા કરીને શરૂઆત અને ગંતવ્ય બંને સ્ટેશનો પસંદ કરો'
-                          : 'Please select both From and To stops',
+        // 2. Primary Action Row: Cobalt "Find Best Routes ->" + Square Soft-Cobalt GPS Near Me
+        Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 48,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.cobalt,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                );
-                return;
-              }
-              if (provider.fromStop!.id == provider.toStop!.id) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      provider.isGujarati
-                          ? 'શરૂઆત અને ગંતવ્ય સમાન હોઈ શકતા નથી!'
-                          : 'Origin and Destination cannot be the same!',
-                    ),
+                  onPressed: () async {
+                    if (provider.fromStop == null || provider.toStop == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            isGu
+                                ? 'કૃપા કરીને શરૂઆત અને ગંતવ્ય બંને સ્ટેશનો પસંદ કરો'
+                                : 'Please select both From and To stops',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                    if (provider.fromStop!.id == provider.toStop!.id) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            isGu
+                                ? 'શરૂઆત અને ગંતવ્ય સમાન હોઈ શકતા નથી!'
+                                : 'Origin and Destination cannot be the same!',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                    await provider.searchRoutes();
+                    if (context.mounted) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const RouteResultsScreen()),
+                      );
+                    }
+                  },
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          isGu ? 'શ્રેષ્ઠ રૂટ શોધો' : 'Find Best Routes',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(Icons.arrow_forward_rounded,
+                          size: 17, color: Colors.white),
+                    ],
                   ),
-                );
-                return;
-              }
-              await provider.searchRoutes();
-              if (context.mounted) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const RouteResultsScreen()),
-                );
-              }
-            },
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  AppTranslations.get('show_routes_button'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13.5,
-                      letterSpacing: 0.4),
                 ),
-                const SizedBox(width: 8),
-                const Icon(Icons.bolt_rounded, size: 20, color: AppTheme.accentTealLight),
-              ],
+              ),
             ),
-          ),
+            const SizedBox(width: 8),
+            Material(
+              color: AppTheme.cobaltSoft,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () {
+                  NearMeSheet.show(
+                    context,
+                    initialFilter: provider.selectedTransitType,
+                    onSelectFrom: (stop) => provider.setFromStop(stop),
+                    onSelectTo: (stop) => provider.setToStop(stop),
+                  );
+                },
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Tooltip(
+                    message: AppTranslations.get('near_me'),
+                    child: const Icon(
+                      Icons.my_location_rounded,
+                      color: AppTheme.onCobaltSoft,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 
-  Widget _buildStationTile({
+  Widget _buildStopRow({
     required BuildContext context,
-    required bool isGujarati,
-    required String label,
+    required bool isGu,
+    required Color dotColor,
+    required String eyebrow,
     required String placeholder,
-    required Color accentColor,
     required StopModel? stop,
+    required bool topRadius,
     required VoidCallback onTap,
     VoidCallback? onClear,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: accentColor,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    stop != null
-                        ? stop.displayName(gujarati: isGujarati)
-                        : placeholder,
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: stop != null ? FontWeight.w800 : FontWeight.w500,
-                      color: stop != null ? const Color(0xFF0F172A) : Colors.grey.shade400,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (stop != null && stop.secondaryName(gujarati: isGujarati) != null) ...[
-                    const SizedBox(height: 1),
-                    Text(
-                      stop.secondaryName(gujarati: isGujarati)!,
-                      style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ],
+    final borderRadius = topRadius
+        ? const BorderRadius.vertical(top: Radius.circular(12))
+        : const BorderRadius.vertical(bottom: Radius.circular(12));
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: borderRadius,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
               ),
-            ),
-            if (stop != null) ...[
-              TransitBadge(transitType: stop.transitType, fontSize: 9.5),
-              if (onClear != null) ...[
-                const SizedBox(width: 6),
-                InkWell(
-                  onTap: onClear,
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade200,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(Icons.close_rounded, size: 13, color: Colors.grey.shade700),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Padding(
+                  // Leave comfortable clearance for the floating circular swap button on right
+                  padding: const EdgeInsets.only(right: 48),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        eyebrow,
+                        style: AppTheme.tabularNumberStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: dotColor,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        stop != null
+                            ? stop.displayName(gujarati: isGu)
+                            : placeholder,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight:
+                              stop != null ? FontWeight.w600 : FontWeight.w500,
+                          color: stop != null
+                              ? AppTheme.obsidian
+                              : AppTheme.textMuted,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ] else ...[
-              const Icon(Icons.search_rounded, size: 18, color: Colors.grey),
+              ),
+              if (onClear != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: InkWell(
+                    onTap: onClear,
+                    borderRadius: BorderRadius.circular(12),
+                    child: const Padding(
+                      padding: EdgeInsets.all(2),
+                      child: Icon(Icons.close_rounded,
+                          size: 16, color: AppTheme.textMuted),
+                    ),
+                  ),
+                ),
+              const Icon(Icons.chevron_right_rounded,
+                  size: 18, color: AppTheme.textSecondary),
             ],
-          ],
+          ),
         ),
       ),
     );

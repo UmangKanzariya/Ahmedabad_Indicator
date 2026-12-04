@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
 import '../../core/app_translations.dart';
-import '../../core/constants.dart';
 import '../../data/local_database.dart';
 import '../../models/route_model.dart';
 import '../../providers/transit_provider.dart';
@@ -58,25 +57,31 @@ class _BusSearchCardState extends State<BusSearchCard> {
   @override
   Widget build(BuildContext context) {
     final isGu = watchIsGujarati(context);
-    final activeQuery = _busSearchController.text.trim().toLowerCase();
+    final totalRoutes = context.select<TransitProvider, int>(
+      (p) => p.totalRoutesCount > 0 ? p.totalRoutesCount : 637,
+    );
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 1. Floating Cloud Pill Search Input with Teal Focus Ring
+        // 1. Crisp Inset Search Box (#F4F7FB with #E2E8F0 line)
         TextField(
           controller: _busSearchController,
           style: const TextStyle(
-              fontSize: 15, color: AppTheme.obsidian, fontWeight: FontWeight.w700),
+            fontSize: 14,
+            color: AppTheme.obsidian,
+            fontWeight: FontWeight.w600,
+          ),
           onChanged: _onBusSearchChanged,
           decoration: InputDecoration(
             hintText: AppTranslations.get('bus_search_hint'),
-            hintStyle: const TextStyle(color: AppTheme.textMuted, fontSize: 13.5),
-            prefixIcon:
-                const Icon(Icons.search_rounded, color: AppTheme.textSecondary),
+            hintStyle: const TextStyle(color: AppTheme.textSecondary, fontSize: 13.5),
+            prefixIcon: const Icon(Icons.search_rounded,
+                size: 19, color: AppTheme.textSecondary),
             suffixIcon: _busSearchController.text.isNotEmpty
                 ? IconButton(
-                    icon: const Icon(Icons.clear_rounded, color: AppTheme.textSecondary),
+                    icon: const Icon(Icons.clear_rounded,
+                        size: 18, color: AppTheme.textSecondary),
                     onPressed: () {
                       _busSearchController.clear();
                       _onBusSearchChanged('');
@@ -84,99 +89,37 @@ class _BusSearchCardState extends State<BusSearchCard> {
                   )
                 : null,
             filled: true,
-            fillColor: AppTheme.cloudSurface,
+            fillColor: AppTheme.canvasBackground,
             contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none,
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppTheme.borderSubtle),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none,
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppTheme.borderSubtle),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppTheme.accentTeal, width: 1.8),
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppTheme.cobalt, width: 1.6),
             ),
           ),
         ),
-        const SizedBox(height: 12),
 
-        // 2. Popular Bus Quick Chips
-        Builder(
-          builder: (context) {
-            final popularBuses = context.select<TransitProvider, List<String>>(
-              (p) => p.popularRouteNumbers,
-            );
-            if (popularBuses.isEmpty) return const SizedBox.shrink();
-
-            return Row(
-              children: [
-                Text(
-                  AppTranslations.get('popular'),
-                  style: const TextStyle(
-                      fontSize: 11.5,
-                      color: AppTheme.textSecondary,
-                      fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: popularBuses.map((busNum) {
-                        final isMatch = activeQuery == busNum.toLowerCase();
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(18),
-                            onTap: () {
-                              _busSearchController.text = busNum;
-                              _onBusSearchChanged(busNum);
-                            },
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: isMatch ? AppTheme.accentTeal : AppTheme.cloudSurface,
-                                borderRadius: BorderRadius.circular(18),
-                              ),
-                              child: Text(
-                                busNum,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: isMatch ? Colors.white : AppTheme.obsidian,
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-        const SizedBox(height: 12),
-
-        // 3. Live Quick Matching Route Cards with Solid Line Color Badges
-        if (_isSearchingBus)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Center(
-              child: SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2.2, color: AppTheme.accentTeal),
-              ),
+        // 2. Live Search Results (only shown while typing)
+        if (_isSearchingBus) ...[
+          const SizedBox(height: 12),
+          const Center(
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                  strokeWidth: 2, color: AppTheme.cobalt),
             ),
-          )
-        else if (_quickBusResults.isNotEmpty) ...[
+          ),
+        ] else if (_quickBusResults.isNotEmpty) ...[
+          const SizedBox(height: 10),
           Column(
             children: _quickBusResults.map((r) {
               final stopsById = LocalDatabase.instance.stopsById;
@@ -192,88 +135,100 @@ class _BusSearchCardState extends State<BusSearchCard> {
                 isGujarati: isGu,
                 stopsById: stopsById,
               );
+              final modeColor = AppTheme.modeColor(r.transitType);
               return Container(
-                margin: const EdgeInsets.only(bottom: 7),
-                decoration: AppTheme.bentoCardDecoration(radius: 14),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => RouteTimetableScreen(route: r),
-                      ),
-                    );
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-                    child: Row(
-                      children: [
-                        Container(
-                          constraints: const BoxConstraints(minWidth: 46),
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: r.transitType.color,
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            r.displayNumber,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                              color: Colors.white,
+                margin: const EdgeInsets.only(bottom: 6),
+                decoration: BoxDecoration(
+                  color: AppTheme.canvasBackground,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppTheme.borderSubtle),
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => RouteTimetableScreen(route: r),
+                        ),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 8),
+                      child: Row(
+                        children: [
+                          Container(
+                            constraints: const BoxConstraints(minWidth: 46),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: modeColor,
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              r.displayNumber,
+                              style: AppTheme.tabularNumberStyle(
+                                fontSize: 11.5,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            '$origLabel ⇄ $destLabel',
-                            style: const TextStyle(
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              '$origLabel ⇄ $destLabel',
+                              style: const TextStyle(
                                 fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.obsidian),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.obsidian,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        const Icon(Icons.chevron_right_rounded,
-                            size: 18, color: AppTheme.textMuted),
-                      ],
+                          const Icon(Icons.chevron_right_rounded,
+                              size: 18, color: AppTheme.textMuted),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               );
             }).toList(),
           ),
-          const SizedBox(height: 8),
         ] else if (_busSearchController.text.trim().isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Center(
               child: Text(
-                AppTranslations.isGujarati
+                isGu
                     ? '"${_busSearchController.text.trim()}" માટે કોઈ બસ રૂટ મળ્યા નથી'
                     : 'No routes found matching "${_busSearchController.text.trim()}"',
-                style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12.5),
+                style: const TextStyle(
+                    color: AppTheme.textSecondary, fontSize: 12.5),
               ),
             ),
           ),
         ],
 
-        // 4. Primary Obsidian Pill CTA to Open Full Route Explorer
+        const SizedBox(height: 14),
+
+        // 3. Cobalt CTA Button: View All 637 Routes ->
         SizedBox(
           width: double.infinity,
           height: 48,
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.obsidian,
+              backgroundColor: AppTheme.cobalt,
               foregroundColor: Colors.white,
               elevation: 0,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24)),
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
             onPressed: () {
               Navigator.push(
@@ -288,16 +243,21 @@ class _BusSearchCardState extends State<BusSearchCard> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  AppTranslations.get('view_all_routes'),
-                  style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.4),
+                Flexible(
+                  child: Text(
+                    isGu ? 'બધા $totalRoutes રૂટ જુઓ' : 'View All $totalRoutes Routes',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 const Icon(Icons.arrow_forward_rounded,
-                    size: 16, color: AppTheme.accentTealLight),
+                    size: 17, color: Colors.white),
               ],
             ),
           ),

@@ -123,86 +123,128 @@ class _NearMeSheetState extends State<NearMeSheet> {
             ),
           ),
 
-          // Obsidian Live GPS Radar Header Card
+          // Charcoal GPS Radar Hero Card (Sabarmati Transit Editorial)
           Container(
             margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.all(14),
             decoration: AppTheme.heroDarkCardDecoration(radius: 18),
-            child: Row(
+            child: Column(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AppTheme.accentTeal.withAlpha(55),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppTheme.accentTealLight, width: 1.5),
-                  ),
-                  child: const Center(
-                    child: Icon(Icons.my_location_rounded,
-                        color: AppTheme.accentTealLight, size: 18),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        AppTranslations.get('stops_near_you'),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
+                Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: AppTheme.cobaltDeep,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(
+                            color: Colors.white30, width: 1.2),
                       ),
-                      const SizedBox(height: 1),
-                      Text(
-                        locName,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: Color(0xFF94A3B8),
-                          fontWeight: FontWeight.w500,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      child: const Center(
+                        child: Icon(Icons.my_location_rounded,
+                            color: Colors.white, size: 19),
                       ),
-                    ],
-                  ),
-                ),
-                InkWell(
-                  onTap: _useRealGps,
-                  borderRadius: BorderRadius.circular(18),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.refresh_rounded,
-                            size: 13, color: AppTheme.obsidian),
-                        const SizedBox(width: 4),
-                        Text(
-                          AppTranslations.isGujarati ? 'રિફ્રેશ' : 'Refresh',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.obsidian,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            AppTranslations.get('stops_near_you'),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: const BoxDecoration(
+                                  color: AppTheme.cobaltSoft,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  locName,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: AppTheme.cobaltSoft,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded,
+                          color: Colors.white70, size: 20),
+                      padding: EdgeInsets.zero,
+                      constraints:
+                          const BoxConstraints(minWidth: 28, minHeight: 28),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 6),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                  onPressed: () => Navigator.pop(context),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      isGu
+                          ? '${nearbyStops.length} નજીકના સ્ટોપ (૩ કિમી)'
+                          : '${nearbyStops.length} STOPS WITHIN 3KM',
+                      style: AppTheme.tabularNumberStyle(
+                        fontSize: 10.5,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    InkWell(
+                      onTap: _useRealGps,
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppTheme.cobaltDeep,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.refresh_rounded,
+                                size: 13, color: Colors.white),
+                            const SizedBox(width: 4),
+                            Text(
+                              AppTranslations.isGujarati
+                                  ? 'રિફ્રેશ GPS'
+                                  : 'Refresh GPS',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -256,7 +298,7 @@ class _NearMeSheetState extends State<NearMeSheet> {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      backgroundColor: AppTheme.obsidian,
+                      backgroundColor: AppTheme.cobalt,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     child: Text(
@@ -291,36 +333,59 @@ class _NearMeSheetState extends State<NearMeSheet> {
               ),
             ),
 
-          // Filter Pills (Teal active + Cloud inactive)
+          // Filter Pills
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
             child: Row(
               children: TransitType.values.map((type) {
                 final isSelected = _filter == type;
                 final label = type.localizedName(gujarati: isGu);
+                final modeColor = AppTheme.modeColor(type);
 
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(10),
                     onTap: () => _applyFilter(type),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 13, vertical: 7),
                       decoration: BoxDecoration(
-                        color: isSelected
-                            ? (type == TransitType.all ? AppTheme.accentTeal : type.color)
-                            : AppTheme.cloudSurface,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                          color: isSelected ? Colors.white : AppTheme.obsidian,
+                        color: isSelected ? modeColor : Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isSelected ? modeColor : AppTheme.borderSubtle,
                         ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (type != TransitType.all) ...[
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: isSelected ? Colors.white : modeColor,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: isSelected
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              color: isSelected
+                                  ? Colors.white
+                                  : AppTheme.obsidian,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -401,7 +466,7 @@ class _NearMeSheetState extends State<NearMeSheet> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.obsidian : AppTheme.cloudSurface,
+          color: isSelected ? AppTheme.cobalt : AppTheme.cloudSurface,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Text(
@@ -422,15 +487,20 @@ class _NearMeSheetState extends State<NearMeSheet> {
 
     return Container(
       decoration: AppTheme.bentoCardDecoration(radius: 16),
-      padding: const EdgeInsets.all(13),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TransitBadge(transitType: stop.transitType, fontSize: 10),
-              const SizedBox(width: 8),
+              TransitBadge(
+                transitType: stop.transitType,
+                fontSize: 10,
+                solid: true,
+                showIcon: false,
+              ),
+              const SizedBox(width: 9),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -439,7 +509,7 @@ class _NearMeSheetState extends State<NearMeSheet> {
                       stop.displayName(gujarati: AppTranslations.isGujarati),
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 14,
+                        fontSize: 14.5,
                         color: AppTheme.obsidian,
                       ),
                       maxLines: 1,
@@ -457,34 +527,33 @@ class _NearMeSheetState extends State<NearMeSheet> {
                 ),
               ),
               const SizedBox(width: 6),
-              // Mint-Teal Distance & Walk Pill (Tap for Google Maps walking directions)
+              // Walk Distance Pill (Tap for Google Maps walking directions)
               InkWell(
                 onTap: () => MapLauncher.openWalkingDirections(
                   context,
                   destination: stop,
                 ),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(9),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                   decoration: BoxDecoration(
-                    color: AppTheme.accentTealPill,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.accentTealBorder),
+                    color: AppTheme.cloudSurface,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: AppTheme.borderSubtle),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(Icons.directions_walk_rounded,
                           size: 13, color: AppTheme.accentTealDark),
-                      const SizedBox(width: 3),
+                      const SizedBox(width: 4),
                       Text(
                         isGu
                             ? '${item.formattedDistance} • ${item.walkingMinutes} મિનિટ'
                             : '${item.formattedDistance} • ${item.walkingMinutes}m',
-                        style: const TextStyle(
+                        style: AppTheme.tabularNumberStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.accentTealDark,
+                          color: AppTheme.obsidian,
                         ),
                       ),
                       const SizedBox(width: 4),
@@ -496,25 +565,25 @@ class _NearMeSheetState extends State<NearMeSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 11),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 child: ElevatedButton.icon(
                   icon: const Icon(Icons.trip_origin_rounded,
-                      size: 13, color: AppTheme.accentTealLight),
+                      size: 13, color: Colors.white),
                   label: Text(
                     AppTranslations.get('set_as_origin'),
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.obsidian,
+                    backgroundColor: AppTheme.cobalt,
                     foregroundColor: Colors.white,
                     elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                    minimumSize: const Size(0, 38),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18)),
+                        borderRadius: BorderRadius.circular(10)),
                   ),
                   onPressed: () {
                     widget.onSelectFrom?.call(stop);
@@ -524,21 +593,21 @@ class _NearMeSheetState extends State<NearMeSheet> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: ElevatedButton.icon(
+                child: OutlinedButton.icon(
                   icon: const Icon(Icons.location_on_rounded,
                       size: 13, color: AppTheme.destRed),
                   label: Text(
                     AppTranslations.get('set_as_dest'),
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.cloudSurface,
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: AppTheme.canvasBackground,
                     foregroundColor: AppTheme.obsidian,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    minimumSize: const Size(0, 36),
+                    side: const BorderSide(color: AppTheme.borderSubtle),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                    minimumSize: const Size(0, 38),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18)),
+                        borderRadius: BorderRadius.circular(10)),
                   ),
                   onPressed: () {
                     widget.onSelectTo?.call(stop);

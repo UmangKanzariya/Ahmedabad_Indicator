@@ -4,6 +4,7 @@ import '../core/app_theme.dart';
 import '../core/constants.dart';
 import '../core/fare_config.dart';
 import '../providers/transit_provider.dart';
+import '../widgets/shared/crisp_bottom_nav.dart';
 
 class FareCalculatorScreen extends StatelessWidget {
   const FareCalculatorScreen({super.key});
@@ -14,7 +15,15 @@ class FareCalculatorScreen extends StatelessWidget {
     final isGu = provider.isGujarati;
 
     return Scaffold(
+      backgroundColor: AppTheme.canvasBackground,
+      bottomNavigationBar: const CrispBottomNav(currentIndex: 3),
       appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        shape: const Border(
+          bottom: BorderSide(color: AppTheme.borderSubtle, width: 1.0),
+        ),
         title: Text(isGu ? 'ભાડા ચાર્ટ અને માર્ગદર્શિકા' : 'Fare Chart & Guidelines'),
       ),
       body: Center(
@@ -38,10 +47,10 @@ class FareCalculatorScreen extends StatelessWidget {
     final title = isGu ? scheme.titleGu : scheme.titleEn;
     final subtitle = isGu ? scheme.subtitleGu : scheme.subtitleEn;
     final notes = isGu ? scheme.notesGu : scheme.notesEn;
-    final modeColor = scheme.type.color;
+    final modeColor = AppTheme.modeColor(scheme.type);
 
     return Container(
-      decoration: AppTheme.bentoCardDecoration(radius: 20),
+      decoration: AppTheme.bentoCardDecoration(radius: 16),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,7 +62,7 @@ class FareCalculatorScreen extends StatelessWidget {
                 height: 42,
                 decoration: BoxDecoration(
                   color: modeColor,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(11),
                 ),
                 child: Icon(scheme.type.icon, color: Colors.white, size: 22),
               ),
@@ -70,12 +79,14 @@ class FareCalculatorScreen extends StatelessWidget {
                         color: AppTheme.obsidian,
                       ),
                     ),
+                    const SizedBox(height: 1),
                     Text(
-                      subtitle,
+                      subtitle.toUpperCase(),
                       style: const TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textSecondary,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 10.5,
+                        color: AppTheme.textMuted,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
                       ),
                     ),
                   ],
@@ -85,71 +96,99 @@ class FareCalculatorScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // Clean Zebra-Striped Fare Tiers with Bold Pill Badges
-          ...List.generate(scheme.tiers.length, (idx) {
-            final tier = scheme.tiers[idx];
-            final label = isGu ? tier.labelGu : tier.labelEn;
-            final isEven = idx % 2 == 0;
+          // Clean Zebra-Striped Fare Tiers with Tabular Monospace Fare Badges
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppTheme.borderSubtle),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: List.generate(scheme.tiers.length, (idx) {
+                final tier = scheme.tiers[idx];
+                final label = isGu ? tier.labelGu : tier.labelEn;
+                final isEven = idx % 2 == 0;
 
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-              decoration: BoxDecoration(
-                color: isEven ? AppTheme.canvasBackground : Colors.white,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.obsidian,
-                      ),
-                    ),
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color:
+                        isEven ? AppTheme.canvasBackground : Colors.white,
+                    border: idx > 0
+                        ? const Border(
+                            top: BorderSide(color: AppTheme.borderSubtle),
+                          )
+                        : null,
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: scheme.type == TransitType.metro
-                          ? AppTheme.obsidian
-                          : AppTheme.softTint(modeColor, alpha: 30),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Text(
-                      '₹${tier.fare.toStringAsFixed(0)}',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                        color: scheme.type == TransitType.metro
-                            ? Colors.white
-                            : modeColor,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          label,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.obsidian,
+                          ),
+                        ),
                       ),
-                    ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppTheme.softTint(modeColor, alpha: 24),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: Color.alphaBlend(
+                                modeColor.withAlpha(72), Colors.white),
+                          ),
+                        ),
+                        child: Text(
+                          '₹${tier.fare.toStringAsFixed(0)}',
+                          style: AppTheme.tabularNumberStyle(
+                            fontSize: 12.5,
+                            color: modeColor,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            );
-          }),
+                );
+              }),
+            ),
+          ),
 
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(11),
-            decoration: AppTheme.softTealCardDecoration(radius: 12),
+            decoration: scheme.type == TransitType.metro
+                ? AppTheme.softTealCardDecoration(radius: 11)
+                : BoxDecoration(
+                    color: AppTheme.cloudSurface,
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: AppTheme.borderSubtle),
+                  ),
             child: Row(
               children: [
-                const Icon(Icons.info_outline_rounded,
-                    size: 16, color: AppTheme.accentTealDark),
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 16,
+                  color: scheme.type == TransitType.metro
+                      ? AppTheme.accentTealDark
+                      : AppTheme.textSecondary,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     notes,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.accentTealDark,
+                      color: scheme.type == TransitType.metro
+                          ? AppTheme.accentTealDark
+                          : AppTheme.textSecondary,
                     ),
                   ),
                 ),

@@ -1,192 +1,143 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
-import '../../core/app_translations.dart';
-import '../../utils/localized_context.dart';
-import '../../screens/fare_calculator_screen.dart';
+import '../../core/constants.dart';
+import '../../data/local_database.dart';
+import '../../providers/transit_provider.dart';
 import '../../screens/metro_network_screen.dart';
 import '../../screens/route_explorer_screen.dart';
-import '../near_me_sheet.dart';
 
 class TransitServicesGrid extends StatelessWidget {
   const TransitServicesGrid({super.key});
 
   @override
   Widget build(BuildContext context) {
-    watchIsGujarati(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                AppTranslations.get('transit_services'),
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.obsidian,
-                  letterSpacing: 0.2,
-                ),
+    final isGu = context.select<TransitProvider, bool>((p) => p.isGujarati);
+    // Watch route total so counts refresh once full dataset or OTA load lands.
+    context.select<TransitProvider, int>((p) => p.totalRoutesCount);
+
+    final db = LocalDatabase.instance;
+    final metroCount = db.getAllRoutesImmediate(transitType: TransitType.metro).length;
+    final brtsCount = db.getAllRoutesImmediate(transitType: TransitType.brts).length;
+    final amtsCount = db.getAllRoutesImmediate(transitType: TransitType.amts).length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          isGu ? 'શહેરના નેટવર્ક' : 'City Networks',
+          style: AppTheme.sectionTitleStyle,
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _buildNetworkCard(
+                icon: Icons.subway_rounded,
+                color: AppTheme.metroColor,
+                title: isGu ? 'મેટ્રો' : 'Metro',
+                countLabel: isGu
+                    ? '$metroCount લાઇન'
+                    : '$metroCount Lines',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const MetroNetworkScreen()),
+                  );
+                },
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppTheme.accentTealPill,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.accentTealBorder),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.bolt_rounded, size: 12, color: AppTheme.accentTealDark),
-                    const SizedBox(width: 3),
-                    Text(
-                      AppTranslations.get('live_badge'),
-                      style: const TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.accentTealDark,
-                        letterSpacing: 0.5,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildNetworkCard(
+                icon: Icons.directions_bus_rounded,
+                color: AppTheme.brtsColor,
+                title: isGu ? 'બીઆરટીએસ' : 'BRTS',
+                countLabel: isGu
+                    ? '$brtsCount રૂટ'
+                    : '$brtsCount Routes',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const RouteExplorerScreen(
+                        initialTransitType: TransitType.brts,
                       ),
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          // 2x2 Bento Box Grid
-          Row(
-            children: [
-              Expanded(
-                child: _buildBentoCard(
-                  icon: Icons.alt_route_rounded,
-                  color: AppTheme.obsidian,
-                  title: AppTranslations.get('bus_routes'),
-                  subtitle: AppTranslations.get('bus_routes_sub'),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const RouteExplorerScreen()),
-                    );
-                  },
-                ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildNetworkCard(
+                icon: Icons.airport_shuttle_rounded,
+                color: AppTheme.amtsColor,
+                title: isGu ? 'એએમટીએસ' : 'AMTS',
+                countLabel: isGu
+                    ? '$amtsCount રૂટ'
+                    : '$amtsCount Routes',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const RouteExplorerScreen(
+                        initialTransitType: TransitType.amts,
+                      ),
+                    ),
+                  );
+                },
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildBentoCard(
-                  icon: Icons.subway_rounded,
-                  color: AppTheme.metroColor,
-                  title: AppTranslations.get('metro_network'),
-                  subtitle: AppTranslations.get('metro_network_sub'),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const MetroNetworkScreen()),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _buildBentoCard(
-                  icon: Icons.payments_rounded,
-                  color: AppTheme.amtsColor,
-                  title: AppTranslations.get('fare_chart'),
-                  subtitle: AppTranslations.get('fare_chart_sub'),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const FareCalculatorScreen()),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildBentoCard(
-                  icon: Icons.my_location_rounded,
-                  color: AppTheme.accentTeal,
-                  title: AppTranslations.get('near_me'),
-                  subtitle: AppTranslations.get('near_me_sub'),
-                  onTap: () {
-                    NearMeSheet.show(context);
-                  },
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
-  Widget _buildBentoCard({
+  Widget _buildNetworkCard({
     required IconData icon,
     required Color color,
     required String title,
-    required String subtitle,
+    required String countLabel,
     required VoidCallback onTap,
   }) {
     return Container(
-      decoration: AppTheme.bentoCardDecoration(radius: 16),
+      decoration: AppTheme.bentoCardDecoration(radius: 12),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: AppTheme.softTint(color, alpha: 24),
-                    borderRadius: BorderRadius.circular(11),
+                Icon(icon, color: color, size: 22),
+                const SizedBox(height: 6),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.obsidian,
                   ),
-                  child: Icon(icon, color: color, size: 20),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                          color: AppTheme.obsidian,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w500,
-                          color: AppTheme.textSecondary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                const SizedBox(height: 2),
+                Text(
+                  countLabel,
+                  style: AppTheme.tabularNumberStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.textSecondary,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const Icon(Icons.arrow_forward_ios_rounded,
-                    size: 11, color: AppTheme.textMuted),
               ],
             ),
           ),

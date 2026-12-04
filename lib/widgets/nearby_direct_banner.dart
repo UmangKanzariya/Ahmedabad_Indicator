@@ -199,20 +199,20 @@ class NearbyDirectBanner extends StatelessWidget {
 
               const SizedBox(height: 11),
 
-              // Bottom Full-Width Obsidian Pill Action Button
+                  // Bottom Full-Width Charcoal CTA Button
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
                 child: SizedBox(
                   width: double.infinity,
-                  height: 40,
+                  height: 42,
                   child: ElevatedButton(
                     onPressed: onSwitch,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.obsidian,
+                      backgroundColor: AppTheme.cobalt,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                     ),
@@ -220,7 +220,7 @@ class NearbyDirectBanner extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Icon(Icons.bolt_rounded,
-                            size: 16, color: AppTheme.accentTealLight),
+                            size: 16, color: AppTheme.cobaltSoft),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(

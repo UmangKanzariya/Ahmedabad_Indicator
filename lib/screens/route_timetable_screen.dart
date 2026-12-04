@@ -255,7 +255,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
       rightCadenceBadge = isGu ? 'અંદાજે દર ~$freq મિનિટે' : 'Est. every ~$freq mins';
     }
 
-    final primaryColor = route.transitType.color;
+    final primaryColor = AppTheme.modeColor(route.transitType);
     final stopsById = LocalDatabase.instance.stopsById;
     final originLabel = RouteSearchHelper.endpointLabel(
       route,
@@ -273,7 +273,14 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
     );
 
     return Scaffold(
+      backgroundColor: AppTheme.canvasBackground,
       appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        shape: const Border(
+          bottom: BorderSide(color: AppTheme.borderSubtle, width: 1.0),
+        ),
         title: Text('${route.transitType.localizedBadgeText(gujarati: isGu)} ${route.displayNumber}'),
       ),
       body: Center(
@@ -289,36 +296,36 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                   SliverToBoxAdapter(
                     child: Column(
                       children: [
-                        // Header Corridor Card (Modern Clean Light Design)
+                        // Header Corridor Card (Sabarmati Transit Editorial)
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(
-                    bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1.2),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Color(0x080F172A),
-                      blurRadius: 14,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
+                margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                padding: const EdgeInsets.all(15),
+                decoration: AppTheme.bentoCardDecoration(radius: 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        TransitBadge(transitType: route.transitType, fontSize: 11),
+                        TransitBadge(
+                          transitType: route.transitType,
+                          fontSize: 10.5,
+                          solid: true,
+                        ),
                         const SizedBox(width: 8),
-                        Text(
-                          route.displayNumber,
-                          style: const TextStyle(
-                            color: Color(0xFF0F172A),
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppTheme.cobalt,
+                            borderRadius: BorderRadius.circular(7),
+                          ),
+                          child: Text(
+                            route.displayNumber,
+                            style: AppTheme.tabularNumberStyle(
+                              color: Colors.white,
+                              fontSize: 13.5,
+                            ),
                           ),
                         ),
                         const Spacer(),
@@ -330,23 +337,23 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                                 MapLauncher.openRouteCorridor(context, stops);
                               }
                             },
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(10),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                               decoration: BoxDecoration(
                                 color: AppTheme.accentTealSurface,
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(10),
                                 border: Border.all(color: AppTheme.accentTealBorder),
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.map_rounded, size: 15, color: AppTheme.accentTealDark),
+                                  const Icon(Icons.map_rounded, size: 14, color: AppTheme.accentTealDark),
                                   const SizedBox(width: 4),
                                   Text(
                                     AppTranslations.get('route_map_btn'),
                                     style: const TextStyle(
                                       color: AppTheme.accentTealDark,
-                                      fontSize: 11.5,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
@@ -369,20 +376,21 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                               }
                             });
                           },
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(10),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                             decoration: BoxDecoration(
                               color: AppTheme.cloudSurface,
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppTheme.borderSubtle),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.swap_vert_rounded, size: 16, color: AppTheme.accentTeal),
+                                const Icon(Icons.swap_vert_rounded, size: 15, color: AppTheme.accentSaffron),
                                 const SizedBox(width: 4),
                                 Text(
                                   AppTranslations.get('switch_direction'),
-                                  style: const TextStyle(color: AppTheme.obsidian, fontSize: 11.5, fontWeight: FontWeight.w800),
+                                  style: const TextStyle(color: AppTheme.obsidian, fontSize: 11, fontWeight: FontWeight.w800),
                                 ),
                               ],
                             ),
@@ -391,31 +399,48 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        const Icon(Icons.trip_origin_rounded, size: 14, color: Color(0xFF10B981)),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            originLabel,
-                            style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w700, fontSize: 14),
-                            overflow: TextOverflow.ellipsis,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 11, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: AppTheme.cloudSurface,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.trip_origin_rounded,
+                              size: 13, color: AppTheme.originGreen),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              originLabel,
+                              style: const TextStyle(
+                                  color: AppTheme.obsidian,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13.5),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 6),
-                          child: Icon(Icons.arrow_forward_rounded, size: 14, color: Color(0xFF94A3B8)),
-                        ),
-                        const Icon(Icons.location_on_rounded, size: 14, color: Color(0xFFEF4444)),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            destLabel,
-                            style: const TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w700, fontSize: 14),
-                            overflow: TextOverflow.ellipsis,
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 6),
+                            child: Icon(Icons.arrow_forward_rounded,
+                                size: 14, color: AppTheme.textMuted),
                           ),
-                        ),
-                      ],
+                          const Icon(Icons.location_on_rounded,
+                              size: 13, color: AppTheme.destRed),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              destLabel,
+                              style: const TextStyle(
+                                  color: AppTheme.obsidian,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13.5),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -425,41 +450,55 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
               Container(
                 margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x08000000), // black ~3% opacity
-                      blurRadius: 8,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
+                decoration: AppTheme.bentoCardDecoration(radius: 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Icon(
-                          Icons.departure_board_rounded,
-                          size: 20,
-                          color: isOperating ? Colors.green.shade700 : Colors.grey.shade700,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          schedule['status'] as String,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: isOperating ? (isPeak ? Colors.deepOrange.shade800 : Colors.green.shade800) : Colors.grey.shade700,
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: isOperating
+                                ? (isPeak
+                                    ? const Color(0xFFD97706)
+                                    : AppTheme.originGreen)
+                                : AppTheme.textMuted,
+                            shape: BoxShape.circle,
                           ),
                         ),
-                        const Spacer(),
-                        Text(
-                          rightCadenceBadge,
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey.shade700),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            schedule['status'] as String,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: isOperating
+                                  ? (isPeak
+                                      ? const Color(0xFFD97706)
+                                      : AppTheme.emeraldSuccessText)
+                                  : AppTheme.textSecondary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppTheme.cloudSurface,
+                            borderRadius: BorderRadius.circular(7),
+                          ),
+                          child: Text(
+                            rightCadenceBadge,
+                            style: AppTheme.tabularNumberStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.obsidian,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -605,16 +644,20 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                         children: slotsResult.upcomingSlots.asMap().entries.map((entry) {
                           final isNext = entry.key == 0;
                           return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(
-                              color: isNext ? AppTheme.obsidian : AppTheme.cloudSurface,
-                              borderRadius: BorderRadius.circular(10),
+                              color: isNext ? AppTheme.cobalt : AppTheme.cloudSurface,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: isNext
+                                    ? AppTheme.cobalt
+                                    : AppTheme.borderSubtle,
+                              ),
                             ),
                             child: Text(
                               entry.value,
-                              style: TextStyle(
+                              style: AppTheme.tabularNumberStyle(
                                 fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
                                 color: isNext ? Colors.white : AppTheme.obsidian,
                               ),
                             ),
@@ -774,6 +817,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                         : (route.transitType == TransitType.brts ? 2.8 : 3.5)))
                 .round();
 
+            final indexTag = (index + 1).toString().padLeft(2, '0');
             return CustomPaint(
               painter: TimelineTrackPainter(
                 color: primaryColor,
@@ -790,24 +834,37 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
               ),
               child: Padding(
                 padding: const EdgeInsets.only(left: 56),
-                child: Card(
-                  margin: const EdgeInsets.fromLTRB(0, 3, 16, 3),
-                  elevation: 0.8,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: stop.isInterchange
-                        ? const BorderSide(color: AppTheme.accentTealBorder, width: 1.3)
-                        : const BorderSide(color: AppTheme.borderSubtle),
+                child: Container(
+                  margin: const EdgeInsets.fromLTRB(0, 4, 16, 4),
+                  decoration: AppTheme.bentoCardDecoration(
+                    radius: 14,
+                    borderColor: stop.isInterchange
+                        ? AppTheme.accentTealBorder
+                        : AppTheme.borderSubtle,
+                    borderWidth: stop.isInterchange ? 1.3 : 1.0,
                   ),
                   child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                    leading: Text(
+                      indexTag,
+                      style: AppTheme.tabularNumberStyle(
+                        fontSize: 12,
+                        color: isFirst
+                            ? AppTheme.originGreen
+                            : (isLast
+                                ? AppTheme.destRed
+                                : AppTheme.textMuted),
+                      ),
+                    ),
+                    horizontalTitleGap: 10,
+                    minLeadingWidth: 22,
                     title: Row(
                       children: [
                         Expanded(
                           child: Text(
                             displayStopName,
                             style: TextStyle(
-                              fontWeight: isFirst || isLast ? FontWeight.w800 : FontWeight.w600,
+                              fontWeight: isFirst || isLast ? FontWeight.w800 : FontWeight.w700,
                               fontSize: 13.5,
                               color: AppTheme.obsidian,
                             ),
@@ -817,7 +874,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(
-                              color: AppTheme.cloudSurface,
+                              color: AppTheme.obsidian,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
@@ -825,7 +882,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                               style: const TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w800,
-                                color: AppTheme.obsidian,
+                                color: AppTheme.accentTealLight,
                               ),
                             ),
                           ),
