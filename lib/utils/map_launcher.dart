@@ -199,12 +199,29 @@ class MapLauncher {
     return Uri.https('wa.me', '/', {'text': message});
   }
 
+  /// Public Privacy Policy URL required for store compliance.
+  static const String privacyPolicyUrl =
+      'https://github.com/UmangKanzariya/Ahmedabad_Indicator/blob/main/PRIVACY_POLICY.md';
+
+  /// Opens the project's Privacy Policy page externally.
+  static Future<bool> openPrivacyPolicy(BuildContext context) async {
+    return _launchExternalUri(
+      context,
+      Uri.parse(privacyPolicyUrl),
+      errorKey: 'link_open_error',
+    );
+  }
+
   /// Opens WhatsApp share composer prefilled with [message].
   static Future<bool> shareOnWhatsApp(BuildContext context, String message) async {
     return _launchExternalUri(context, buildWhatsAppShareUri(message));
   }
 
-  static Future<bool> _launchExternalUri(BuildContext context, Uri uri) async {
+  static Future<bool> _launchExternalUri(
+    BuildContext context,
+    Uri uri, {
+    String errorKey = 'map_open_error',
+  }) async {
     try {
       if (kIsWeb) {
         final openedWeb = await launchUrl(
@@ -233,7 +250,7 @@ class MapLauncher {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppTranslations.get('map_open_error')),
+          content: Text(AppTranslations.get(errorKey)),
           behavior: SnackBarBehavior.floating,
         ),
       );

@@ -556,15 +556,15 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                           Text(
                             isRealGtfs
                                 ? (isGu
-                                    ? '* સત્તાવાર GTFS સમયપત્રક (પ્રથમ સ્ટોપ પરથી ઉપડવાનો સમય). ટ્રાફિક મુજબ ફેરફાર શક્ય છે.'
-                                    : '* Official GTFS scheduled departures from origin stop. Road traffic may affect arrival.')
+                                    ? '* GTFS સમયપત્રક મુજબ પ્રથમ સ્ટોપ પરથી ઉપડવાનો અંદાજિત સમય. ટ્રાફિક મુજબ ફેરફાર શક્ય છે.'
+                                    : '* Estimated departures based on public GTFS schedules from origin stop. Road traffic may affect arrival.')
                                 : (route.transitType == TransitType.metro
                                     ? (isGu
                                         ? '* GMRC મેટ્રો (તા. 18/05/2026) અંદાજિત અંતરાલ. ચોક્કસ સમય માટે GMRC સ્ટેશન ચાર્ટ જુઓ.'
                                         : '* Based on GMRC Metro intervals (w.e.f. May 2026). Check GMRC station chart for exact train times.')
                                     : (isGu
-                                        ? '* અંદાજિત સમયપત્રક. ચોક્કસ સમય માટે સત્તાવાર બોર્ડ પર ચકાસો.'
-                                        : '* Estimated schedule. Check official transit boards for exact timings.')),
+                                        ? '* અંદાજિત સમયપત્રક. ચોક્કસ સમય માટે સ્ટોપ/બોર્ડ પર ચકાસો.'
+                                        : '* Estimated schedule. Check station/stop boards for exact timings.')),
                             style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: AppTheme.textSecondary),
                           ),
                         ],
