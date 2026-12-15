@@ -2,22 +2,12 @@ class UserLocation {
   final double latitude;
   final double longitude;
   final String? locationName;
-  final bool isFallback;
 
   const UserLocation({
     required this.latitude,
     required this.longitude,
     this.locationName,
-    this.isFallback = false,
   });
-
-  // Default fallback when GPS is disabled or permission denied
-  static const UserLocation fallback = UserLocation(
-    latitude: 23.03733,
-    longitude: 72.56704,
-    locationName: 'Ahmedabad Center (Old High Court)',
-    isFallback: true,
-  );
 
   // Pre-configured testing hubs across Ahmedabad & Gandhinagar
   static const UserLocation iskcon = UserLocation(

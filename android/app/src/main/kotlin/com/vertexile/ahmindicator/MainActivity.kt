@@ -1,4 +1,4 @@
-package com.transit.ahmedabad_indicator
+package com.vertexile.ahmindicator
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -1,11 +1,15 @@
 // ignore_for_file: avoid_print
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ahmedabad_indicator/core/constants.dart';
 import 'package:ahmedabad_indicator/models/route_model.dart';
 import 'package:ahmedabad_indicator/models/stop_model.dart';
 import 'package:ahmedabad_indicator/models/trip_plan.dart';
 import 'package:ahmedabad_indicator/services/routing_engine.dart';
+import 'package:ahmedabad_indicator/widgets/nearby_direct_banner.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -65,6 +69,29 @@ void main() {
     expect(suggestion.directRouteNumbers, anyOf(contains('501'), contains('40/2'), contains('70/3')));
     expect(suggestion.distanceMeters, lessThanOrEqualTo(850));
     expect(suggestion.walkingMinutes, greaterThan(0));
+
+    // Duration & savings must match real TripPlan estimation from the suggested stop
+    final switchedPlans = RoutingEngine.findTripPlans(
+      origin: suggestion.nearbyStop,
+      destination: gotaCross,
+      allRoutes: allRoutes,
+      allStops: allStops,
+    );
+    final switchedDirectAtStop = switchedPlans
+        .where((p) => p.isDirect && p.origin.id == suggestion.nearbyStop.id)
+        .toList();
+    expect(switchedDirectAtStop, isNotEmpty);
+    final fastestSwitchedDirect =
+        switchedDirectAtStop.map((p) => p.totalMinutes).reduce(math.min);
+    expect(suggestion.directTravelMinutes, fastestSwitchedDirect);
+
+    final fastestCurrent =
+        currentPlans.map((p) => p.totalMinutes).reduce(math.min);
+    final expectedSaved = math.max(
+      0,
+      fastestCurrent - (suggestion.walkingMinutes + suggestion.directTravelMinutes),
+    );
+    expect(suggestion.estimatedMinutesSaved, expectedSaved);
   });
 
   test('Scanner returns null when origin already has direct routes', () {
@@ -120,5 +147,117 @@ void main() {
     final avgMs = stopwatch.elapsedMilliseconds / pairs.length;
     print('Average execution time per suggestion scan: ${avgMs.toStringAsFixed(2)}ms');
     expect(avgMs, lessThan(30.0), reason: 'Must execute in less than 30ms to prevent UI thread stutter');
+  });
+
+  testWidgets('Returns 0 saved minutes (never fake 15) when nearby direct is slower and hides Save badge',
+      (WidgetTester tester) async {
+    const origin = StopModel(
+      id: 'o_slow',
+      name: 'Origin Stop',
+      transitType: TransitType.amts,
+      latitude: 23.0000,
+      longitude: 72.5000,
+    );
+    const nearbyStop = StopModel(
+      id: 'n_slow',
+      name: 'Nearby Stop',
+      transitType: TransitType.amts,
+      latitude: 23.0072, // ~800m away -> 10 min walk
+      longitude: 72.5000,
+    );
+    const midStop = StopModel(
+      id: 'm_slow',
+      name: 'Mid Stop',
+      transitType: TransitType.metro,
+      latitude: 23.0400,
+      longitude: 72.5000,
+    );
+    const destStop = StopModel(
+      id: 'd_slow',
+      name: 'Dest Stop',
+      transitType: TransitType.metro,
+      latitude: 23.0800,
+      longitude: 72.5000,
+    );
+
+    // Space intermediate AMTS stops every ~500m so AMTS runs at city bus speed (<=0.8km avg hop)
+    final amtsStops = List<StopModel>.generate(
+      14,
+      (i) => StopModel(
+        id: 'amts_$i',
+        name: 'AMTS Stop $i',
+        transitType: TransitType.amts,
+        latitude: 23.0120 + i * 0.0048,
+        longitude: 72.5000,
+      ),
+    );
+
+    final directFromNearby = RouteModel(
+      id: 'r_direct',
+      routeNumber: '99',
+      routeName: 'Nearby -> Dest',
+      transitType: TransitType.amts,
+      origin: 'Nearby Stop',
+      destination: 'Dest Stop',
+      stopIds: ['n_slow', ...amtsStops.map((s) => s.id), 'd_slow'],
+    );
+
+    // Current connecting plan (2 fast Metro legs) is faster than 10m walk + direct AMTS route
+    final fasterCurrentPlan = TripPlan(
+      id: 'fast_current_transfer',
+      origin: origin,
+      destination: destStop,
+      tag: TripTag.fastest,
+      legs: [
+        TripLeg(
+          transitType: TransitType.metro,
+          routeNumber: 'Blue',
+          routeName: 'Fast Metro 1',
+          fromStop: origin,
+          toStop: midStop,
+          intermediateStops: const [],
+          estimatedMinutes: 8,
+          estimatedFare: 10,
+        ),
+        TripLeg(
+          transitType: TransitType.metro,
+          routeNumber: 'Red',
+          routeName: 'Fast Metro 2',
+          fromStop: midStop,
+          toStop: destStop,
+          intermediateStops: const [],
+          estimatedMinutes: 8,
+          estimatedFare: 10,
+        ),
+      ],
+    );
+
+    final suggestion = RoutingEngine.findNearbyDirectSuggestion(
+      origin: origin,
+      destination: destStop,
+      currentPlans: [fasterCurrentPlan],
+      allRoutes: [directFromNearby],
+      allStops: [origin, nearbyStop, midStop, ...amtsStops, destStop],
+    );
+
+    expect(suggestion, isNotNull);
+    expect(suggestion!.estimatedMinutesSaved, 0);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NearbyDirectBanner(
+            suggestion: suggestion,
+            isGujarati: false,
+            onSwitch: () {},
+            onDismiss: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Save ~'), findsNothing);
+    expect(find.text('Nearby Stop'), findsOneWidget);
   });
 }

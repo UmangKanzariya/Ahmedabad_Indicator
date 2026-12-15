@@ -92,7 +92,7 @@ extension TransitTypeExtension on TransitType {
 class AppConstants {
   static const String appName = 'Ahmedabad Indicator';
   static const String appTagline = 'Your All-in-One Ahmedabad Transit Guide';
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.0.4';
   static const String dataUpdatedDate = 'Nov 2026';
   static const String dataUpdatedDateGu = 'નવેમ્બર ૨૦૨૬';
 

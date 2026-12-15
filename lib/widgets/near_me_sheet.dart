@@ -47,18 +47,43 @@ class NearMeSheet extends StatefulWidget {
   State<NearMeSheet> createState() => _NearMeSheetState();
 }
 
-class _NearMeSheetState extends State<NearMeSheet> {
+class _NearMeSheetState extends State<NearMeSheet> with WidgetsBindingObserver {
   late TransitType _filter;
   UserLocation? _activeLocation;
+  String? _settingsHint;
+  bool _openedSettingsForGps = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _filter = widget.initialFilter;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<TransitProvider>();
-      provider.fetchNearbyStops(filter: _filter);
+      provider.fetchNearbyStops(
+        filter: _filter,
+        forceRefreshLocation: true,
+      );
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _openedSettingsForGps &&
+        mounted) {
+      _openedSettingsForGps = false;
+      final provider = context.read<TransitProvider>();
+      if (_activeLocation == null && provider.currentUserLocation == null) {
+        _useRealGps();
+      }
+    }
   }
 
   void _applyFilter(TransitType filter) {
@@ -70,7 +95,10 @@ class _NearMeSheetState extends State<NearMeSheet> {
   }
 
   void _simulateLocation(UserLocation loc) {
-    setState(() => _activeLocation = loc);
+    setState(() {
+      _activeLocation = loc;
+      _settingsHint = null;
+    });
     context.read<TransitProvider>().fetchNearbyStops(
           manualLocation: loc,
           filter: _filter,
@@ -78,11 +106,60 @@ class _NearMeSheetState extends State<NearMeSheet> {
   }
 
   void _useRealGps() {
-    setState(() => _activeLocation = null);
+    setState(() {
+      _activeLocation = null;
+      _settingsHint = null;
+    });
     context.read<TransitProvider>().fetchNearbyStops(
           manualLocation: null,
           filter: _filter,
+          forceRefreshLocation: true,
         );
+  }
+
+  Future<void> _openLocationSettings(bool isGu) async {
+    if (kIsWeb) {
+      setState(() {
+        _settingsHint = isGu
+            ? 'બ્રાઉઝરના એડ્રેસ બારમાં લોક/સેટિંગ્સ આઇકોન પરથી લોકેશન પરવાનગી આપો અને "રિફ્રેશ GPS" દબાવો.'
+            : 'Allow location permission from the lock/site-settings icon in your browser address bar, then tap Refresh GPS.';
+      });
+      return;
+    }
+
+    bool opened = false;
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      final permission =
+          serviceEnabled ? await Geolocator.checkPermission() : null;
+      final preferAppSettings = serviceEnabled &&
+          (permission == LocationPermission.denied ||
+              permission == LocationPermission.deniedForever);
+
+      opened = preferAppSettings
+          ? await Geolocator.openAppSettings()
+          : await Geolocator.openLocationSettings();
+      if (!opened) {
+        opened = preferAppSettings
+            ? await Geolocator.openLocationSettings()
+            : await Geolocator.openAppSettings();
+      }
+    } catch (e) {
+      debugPrint('Failed to open device settings: $e');
+      opened = false;
+    }
+
+    if (!mounted) return;
+    if (opened) {
+      _openedSettingsForGps = true;
+      setState(() => _settingsHint = null);
+    } else {
+      setState(() {
+        _settingsHint = isGu
+            ? 'સેટિંગ્સ સીધું ખુલ્યું નથી. કૃપા કરીને ફોનની Settings → Location માં GPS અને આ એપની પરવાનગી ચાલુ કરો.'
+            : 'Could not open settings automatically. Please enable GPS and Location permission for this app in your device Settings.';
+      });
+    }
   }
 
   @override
@@ -91,15 +168,18 @@ class _NearMeSheetState extends State<NearMeSheet> {
     final isGu = provider.isGujarati;
     final nearbyStops = provider.nearbyStops;
     final isLoading = provider.isLoadingNearby;
-    final isFallback = _activeLocation == null &&
-        (provider.currentUserLocation?.isFallback ?? false);
+    final hasLocation =
+        _activeLocation != null || provider.currentUserLocation != null;
     final rawLocName = _activeLocation?.locationName ??
         provider.currentUserLocation?.locationName;
     final String locName;
-    if (rawLocName == null || rawLocName == 'Live GPS Location' || rawLocName == 'Live Device GPS' || rawLocName == 'Current Location') {
+    if (!hasLocation && !isLoading) {
+      locName = isGu ? 'GPS લોકેશન ઉપલબ્ધ નથી' : 'GPS Location Unavailable';
+    } else if (rawLocName == null ||
+        rawLocName == 'Live GPS Location' ||
+        rawLocName == 'Live Device GPS' ||
+        rawLocName == 'Current Location') {
       locName = isGu ? 'લાઇવ GPS લોકેશન' : (rawLocName ?? 'Live GPS Location');
-    } else if (isGu && rawLocName == UserLocation.fallback.locationName) {
-      locName = 'અમદાવાદ સેન્ટર (ઓલ્ડ હાઇકોર્ટ)';
     } else {
       locName = rawLocName;
     }
@@ -231,9 +311,7 @@ class _NearMeSheetState extends State<NearMeSheet> {
                                 size: 13, color: Colors.white),
                             const SizedBox(width: 4),
                             Text(
-                              AppTranslations.isGujarati
-                                  ? 'રિફ્રેશ GPS'
-                                  : 'Refresh GPS',
+                              isGu ? 'રિફ્રેશ GPS' : 'Refresh GPS',
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
@@ -249,67 +327,6 @@ class _NearMeSheetState extends State<NearMeSheet> {
               ],
             ),
           ),
-
-          // Location unavailable disclaimer & open settings banner
-          if (isFallback)
-            Container(
-              margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppTheme.accentTealSurface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppTheme.accentTealBorder),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.location_off_rounded,
-                      size: 17, color: AppTheme.accentTealDark),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      AppTranslations.isGujarati
-                          ? 'GPS બંધ અથવા મંજૂરી નથી. અમદાવાદ સેન્ટર (ઓલ્ડ હાઈકોર્ટ) નજીકના સ્ટોપ દર્શાવેલ છે.'
-                          : 'Location unavailable. Showing stops near Old High Court.',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.accentTealDark,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  TextButton(
-                    onPressed: () async {
-                      if (!kIsWeb) {
-                        await Geolocator.openLocationSettings();
-                      } else if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              AppTranslations.isGujarati
-                                  ? 'બ્રાઉઝરના URL બારમાં લોકેશન પરવાનગી આપો'
-                                  : 'Please allow location permission in your browser address bar',
-                            ),
-                          ),
-                        );
-                      }
-                    },
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      backgroundColor: AppTheme.cobalt,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    child: Text(
-                      AppTranslations.isGujarati ? 'સેટિંગ્સ' : 'Settings',
-                      style: const TextStyle(
-                          fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
-                    ),
-                  ),
-                ],
-              ),
-            ),
 
           // Location Simulator Bar (debug mode only)
           if (kDebugMode)
@@ -417,30 +434,115 @@ class _NearMeSheetState extends State<NearMeSheet> {
                     )
                   : nearbyStops.isEmpty
                       ? Center(
-                          child: Padding(
+                          child: SingleChildScrollView(
                             padding: const EdgeInsets.all(24.0),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.location_off_rounded,
-                                    size: 48, color: AppTheme.textMuted),
+                                Icon(
+                                  hasLocation
+                                      ? Icons.location_searching_rounded
+                                      : Icons.location_off_rounded,
+                                  size: 48,
+                                  color: AppTheme.textMuted,
+                                ),
                                 const SizedBox(height: 12),
                                 Text(
-                                  AppTranslations.get('no_stops_near'),
+                                  hasLocation
+                                      ? AppTranslations.get('no_stops_near')
+                                      : (isGu
+                                          ? 'GPS લોકેશન ઉપલબ્ધ નથી'
+                                          : 'GPS Location Unavailable'),
                                   style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w700,
                                       color: AppTheme.obsidian),
+                                  textAlign: TextAlign.center,
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  isGu
-                                      ? 'GPS ચાલુ કરો અથવા ઉપરથી પરિવહન મોડ પસંદ કરો.'
-                                      : 'Try enabling GPS or selecting a transit mode above.',
+                                  hasLocation
+                                      ? (isGu
+                                          ? 'તમારા સ્થાનથી ૩ કિમીની અંદર આ મોડનું કોઈ સ્ટોપ નથી. ઉપરથી બીજું પરિવહન મોડ પસંદ કરો.'
+                                          : 'No stops for this mode within 3 km of your location. Try another transit mode above.')
+                                      : (isGu
+                                          ? 'તમારી નજીકના સ્ટોપ જોવા માટે ફોનમાં GPS ચાલુ કરો અથવા લોકેશન પરવાનગી આપો.'
+                                          : 'Turn on GPS or allow location permission to see stops near you.'),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
                                       fontSize: 13, color: AppTheme.textSecondary),
                                 ),
+                                if (!hasLocation) ...[
+                                  const SizedBox(height: 16),
+                                  Wrap(
+                                    spacing: 10,
+                                    runSpacing: 8,
+                                    alignment: WrapAlignment.center,
+                                    children: [
+                                      ElevatedButton.icon(
+                                        onPressed: () =>
+                                            _openLocationSettings(isGu),
+                                        icon: const Icon(Icons.settings_rounded,
+                                            size: 16),
+                                        label: Text(
+                                          isGu ? 'સેટિંગ્સ' : 'Settings',
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.w700),
+                                        ),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: AppTheme.cobalt,
+                                          foregroundColor: Colors.white,
+                                          elevation: 0,
+                                          shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(10)),
+                                        ),
+                                      ),
+                                      OutlinedButton.icon(
+                                        onPressed: _useRealGps,
+                                        icon: const Icon(Icons.refresh_rounded,
+                                            size: 16),
+                                        label: Text(
+                                          isGu
+                                              ? 'રિફ્રેશ GPS'
+                                              : 'Refresh GPS',
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.w700),
+                                        ),
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: AppTheme.obsidian,
+                                          side: const BorderSide(
+                                              color: AppTheme.borderSubtle),
+                                          shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(10)),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (_settingsHint != null) ...[
+                                    const SizedBox(height: 14),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 10),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.cobaltSoft,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                            color: AppTheme.borderSubtle),
+                                      ),
+                                      child: Text(
+                                        _settingsHint!,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppTheme.onCobaltSoft,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ],
                             ),
                           ),

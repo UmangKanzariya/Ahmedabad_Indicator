@@ -265,8 +265,8 @@ class TripShareHelper {
 
   static String formatTripSummary(TripPlan plan, {required bool isGujarati}) {
     final buf = StringBuffer();
-    final fromName = plan.origin.displayName(gujarati: isGujarati);
-    final toName = plan.destination.displayName(gujarati: isGujarati);
+    final fromName = plan.displayOrigin.displayName(gujarati: isGujarati);
+    final toName = plan.displayDestination.displayName(gujarati: isGujarati);
 
     if (isGujarati) {
       buf.writeln('🚌 *અમદાવાદ ઇન્ડિકેટર રૂટ*');
@@ -280,6 +280,18 @@ class TripShareHelper {
           '⏱ ~${plan.totalMinutes} mins • ~₹${plan.totalFare.toStringAsFixed(0)} est. • ${plan.totalStopsCount} stops');
     }
     buf.writeln();
+
+    if (plan.startsFromNearbyStop) {
+      final board = plan.legs.first.fromStop;
+      final g = TransferGuidance.compute(
+        alightStop: plan.requestedOrigin!,
+        boardStop: board,
+      );
+      final distTxt = g.distanceMeters != null ? ' (~${g.distanceMeters}m)' : '';
+      buf.writeln(isGujarati
+          ? '🚶 ${board.displayName(gujarati: true)} થી બેસો$distTxt'
+          : '🚶 Walk to board at ${board.name}$distTxt');
+    }
 
     for (int i = 0; i < plan.legs.length; i++) {
       final leg = plan.legs[i];
@@ -312,6 +324,18 @@ class TripShareHelper {
               : '   🚶 Walk to nearby ${plan.legs[i + 1].fromStop.name}');
         }
       }
+    }
+
+    if (plan.endsAtNearbyStop) {
+      final alight = plan.legs.last.toStop;
+      final g = TransferGuidance.compute(
+        alightStop: alight,
+        boardStop: plan.requestedDestination!,
+      );
+      final distTxt = g.distanceMeters != null ? ' (~${g.distanceMeters}m)' : '';
+      buf.writeln(isGujarati
+          ? '🚶 ${alight.displayName(gujarati: true)} થી ${plan.requestedDestination!.displayName(gujarati: true)} સુધી ચાલો$distTxt'
+          : '🚶 Walk from ${alight.name} to ${plan.requestedDestination!.name}$distTxt');
     }
 
     final originMapUri = MapLauncher.buildWalkingDirectionsUri(destination: plan.origin);

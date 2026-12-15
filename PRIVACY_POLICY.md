@@ -1,7 +1,7 @@
 # Privacy Policy — Ahmedabad Indicator
 
 **Last Updated:** December 2026  
-**Package ID:** `com.transit.ahmedabad_indicator`
+**Package ID:** `com.vertexile.ahmindicator`
 
 Ahmedabad Indicator is designed as a **privacy-first, offline-first public transit guide** for AMTS City Bus, BRTS Janmarg, and Ahmedabad Metro.
 

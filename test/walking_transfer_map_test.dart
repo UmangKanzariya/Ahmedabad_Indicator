@@ -12,6 +12,7 @@ import 'package:ahmedabad_indicator/screens/route_detail_screen.dart';
 import 'package:ahmedabad_indicator/services/ota_sync_service.dart';
 import 'package:ahmedabad_indicator/utils/map_launcher.dart';
 import 'package:ahmedabad_indicator/widgets/nearby_direct_banner.dart';
+import 'package:ahmedabad_indicator/widgets/route_card.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -259,6 +260,74 @@ void main() {
 
       expect(find.text('210m • ~3 min'), findsOneWidget);
       expect(find.byIcon(Icons.map_outlined), findsOneWidget);
+    });
+
+    testWidgets('RouteCard & RouteDetailScreen preserve searched stop name and guide boarding from nearby junction stop',
+        (WidgetTester tester) async {
+      const searchedOrigin = StopModel(
+        id: 'AMC_1767',
+        name: 'Sarkhej Sanand Cross Road',
+        gujaratiName: 'સરખેજ સાણંદ ક્રોસ રોડ',
+        transitType: TransitType.amts,
+        latitude: 22.98798,
+        longitude: 72.49528,
+      );
+      const boardingSisterStop = StopModel(
+        id: 'AMC_348',
+        name: 'Sanand Circle',
+        gujaratiName: 'સાણંદ સર્કલ',
+        transitType: TransitType.brts,
+        latitude: 22.98799,
+        longitude: 72.49531,
+      );
+      const searchedDest = StopModel(
+        id: 'AMC_dest',
+        name: 'Nehru Chokdi',
+        transitType: TransitType.amts,
+        latitude: 23.0900,
+        longitude: 72.6800,
+      );
+
+      final plan = TripPlan(
+        id: 'sister_stop_test',
+        origin: boardingSisterStop,
+        destination: searchedDest,
+        requestedOrigin: searchedOrigin,
+        requestedDestination: searchedDest,
+        tag: TripTag.fastest,
+        legs: [
+          TripLeg(
+            transitType: TransitType.brts,
+            routeNumber: 'BRTS 14U',
+            routeName: 'Sanand Circle - Raipur Darwaja',
+            fromStop: boardingSisterStop,
+            toStop: searchedDest,
+            intermediateStops: const [],
+            estimatedMinutes: 30,
+            estimatedFare: 20,
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        wrapWithProvider(
+          Scaffold(body: RouteCard(tripPlan: plan, onTap: () {})),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Board at Sanand Circle (BRTS'), findsOneWidget);
+
+      await tester.pumpWidget(wrapWithProvider(RouteDetailScreen(tripPlan: plan)));
+      await tester.pumpAndSettle();
+
+      // Top hero card preserves user's searched route header
+      expect(find.text('Sarkhej Sanand Cross Road  ➔  Nehru Chokdi'), findsOneWidget);
+      // Access guidance clearly explains boarding at the nearby sister stop
+      expect(find.text('Board from Sanand Circle (BRTS)'), findsOneWidget);
+      expect(find.textContaining('Same junction as Sarkhej Sanand Cross Road'), findsOneWidget);
+      // Preserves single 'Walk in Maps' button assertion compatibility
+      expect(find.text('Walk in Maps'), findsOneWidget);
     });
   });
 }

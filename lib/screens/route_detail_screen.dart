@@ -35,8 +35,8 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
     final isGu = provider.isGujarati;
     final plan = widget.tripPlan;
 
-    final origName = plan.origin.displayName(gujarati: isGu);
-    final destName = plan.destination.displayName(gujarati: isGu);
+    final origName = plan.displayOrigin.displayName(gujarati: isGu);
+    final destName = plan.displayDestination.displayName(gujarati: isGu);
 
     return Scaffold(
       backgroundColor: AppTheme.canvasBackground,
@@ -55,11 +55,13 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
               tooltip: AppTranslations.get('route_map_btn'),
               onPressed: () {
                 final corridorStops = <StopModel>[
+                  if (plan.startsFromNearbyStop) plan.requestedOrigin!,
                   for (final leg in plan.legs) ...[
                     leg.fromStop,
                     ...leg.intermediateStops,
                     leg.toStop,
                   ],
+                  if (plan.endsAtNearbyStop) plan.requestedDestination!,
                 ];
                 if (corridorStops.length >= 2) {
                   MapLauncher.openRouteCorridor(context, corridorStops);
@@ -242,6 +244,17 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (plan.startsFromNearbyStop) ...[
+                        _buildAccessStopCard(
+                          context: context,
+                          fromStop: plan.requestedOrigin!,
+                          toStop: plan.legs.first.fromStop,
+                          transitType: plan.legs.first.transitType,
+                          isOriginAccess: true,
+                          isGujarati: isGu,
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                       for (int i = 0; i < plan.legs.length; i++) ...[
                         _buildLegSection(leg: plan.legs[i], legIndex: i, isGujarati: isGu),
                         if (i < plan.legs.length - 1)
@@ -251,6 +264,17 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                             nextLeg: plan.legs[i + 1],
                             isGujarati: isGu,
                           ),
+                      ],
+                      if (plan.endsAtNearbyStop) ...[
+                        const SizedBox(height: 10),
+                        _buildAccessStopCard(
+                          context: context,
+                          fromStop: plan.legs.last.toStop,
+                          toStop: plan.requestedDestination!,
+                          transitType: plan.legs.last.transitType,
+                          isOriginAccess: false,
+                          isGujarati: isGu,
+                        ),
                       ],
                       const SizedBox(height: 14),
                       Center(
@@ -273,6 +297,123 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildAccessStopCard({
+    required BuildContext context,
+    required StopModel fromStop,
+    required StopModel toStop,
+    required TransitType transitType,
+    required bool isOriginAccess,
+    required bool isGujarati,
+  }) {
+    final guidance = TransferGuidance.compute(
+      alightStop: fromStop,
+      boardStop: toStop,
+    );
+    final dist = guidance.distanceMeters;
+    final walkMins = guidance.walkingMinutes;
+    final fromName = fromStop.displayName(gujarati: isGujarati);
+    final toName = toStop.displayName(gujarati: isGujarati);
+    final modeLabel = transitType.localizedBadgeText(gujarati: isGujarati);
+
+    final String titleText = isOriginAccess
+        ? (isGujarati
+            ? 'નજીકના $toName ($modeLabel) થી બેસો'
+            : 'Board from $toName ($modeLabel)')
+        : (isGujarati
+            ? '$toName સુધી અંતિમ ચાલવાનું'
+            : 'Walk to $toName');
+
+    final String detailText;
+    if (dist != null && dist <= 30) {
+      detailText = isOriginAccess
+          ? (isGujarati
+              ? '$fromName ની જ ચોકડી પર (~${dist}m)'
+              : 'Same junction as $fromName (~${dist}m)')
+          : (isGujarati
+              ? '$fromName ની જ ચોકડી પર (~${dist}m)'
+              : 'Same junction from $fromName (~${dist}m)');
+    } else if (dist != null && walkMins != null) {
+      detailText = isOriginAccess
+          ? (isGujarati
+              ? '$fromName થી ~${dist}m (~$walkMins મિનિટ ચાલો)'
+              : 'Walk ~${dist}m (~$walkMins min) from $fromName')
+          : (isGujarati
+              ? '$fromName થી ~${dist}m (~$walkMins મિનિટ ચાલો)'
+              : 'Walk ~${dist}m (~$walkMins min) from $fromName');
+    } else {
+      detailText = isOriginAccess
+          ? (isGujarati
+              ? '$fromName પાસેનું નજીકનું સ્ટોપ'
+              : 'Nearby stop matching $fromName')
+          : (isGujarati
+              ? '$fromName થી પાસેનું સ્ટોપ'
+              : 'Nearby stop from $fromName');
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: AppTheme.softTealCardDecoration(radius: 14),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: const BoxDecoration(
+              color: AppTheme.accentTealPill,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.directions_walk_rounded,
+              color: AppTheme.accentTealDark,
+              size: 18,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  titleText,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.obsidian,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  detailText,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.accentTealDark,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          IconButton(
+            constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+            padding: EdgeInsets.zero,
+            tooltip: AppTranslations.get('walk_path_btn'),
+            onPressed: () => MapLauncher.openWalkingDirections(
+              context,
+              origin: fromStop,
+              destination: toStop,
+            ),
+            icon: const Icon(
+              Icons.map_outlined,
+              size: 18,
+              color: AppTheme.cobalt,
+            ),
+          ),
+        ],
       ),
     );
   }

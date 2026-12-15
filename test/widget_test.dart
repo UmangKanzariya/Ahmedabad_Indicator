@@ -32,7 +32,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.info_outline_rounded));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('App v1.0.0'), findsOneWidget);
+    expect(find.textContaining('App v1.0.4'), findsOneWidget);
     expect(find.text('Check for Route Updates'), findsOneWidget);
 
     await tester.tap(find.text('Check for Route Updates'));

@@ -194,6 +194,8 @@ class TripPlan {
   final String id;
   final StopModel origin;
   final StopModel destination;
+  final StopModel? requestedOrigin;
+  final StopModel? requestedDestination;
   final List<TripLeg> legs;
   final TripTag tag;
   final bool isDirect;
@@ -208,6 +210,8 @@ class TripPlan {
     required this.id,
     required this.origin,
     required this.destination,
+    this.requestedOrigin,
+    this.requestedDestination,
     required this.legs,
     required this.tag,
   })  : isDirect = legs.length == 1,
@@ -217,6 +221,24 @@ class TripPlan {
         totalFare = _calcTotalFare(legs),
         totalStopsCount = _calcTotalStopsCount(legs),
         transitTypesUsed = _calcTransitTypesUsed(legs);
+
+  /// Stop name shown to commuters (preserves searched origin even when boarding at a nearby hub stop).
+  StopModel get displayOrigin => requestedOrigin ?? origin;
+
+  /// Destination name shown to commuters (preserves searched destination even when alighting at a nearby hub stop).
+  StopModel get displayDestination => requestedDestination ?? destination;
+
+  /// True when the first transit leg boards from a nearby sister/hub stop rather than [requestedOrigin] itself.
+  bool get startsFromNearbyStop =>
+      requestedOrigin != null &&
+      legs.isNotEmpty &&
+      requestedOrigin!.id != legs.first.fromStop.id;
+
+  /// True when the final transit leg ends at a nearby sister/hub stop rather than [requestedDestination] itself.
+  bool get endsAtNearbyStop =>
+      requestedDestination != null &&
+      legs.isNotEmpty &&
+      requestedDestination!.id != legs.last.toStop.id;
 
   static int _calcTotalMinutes(List<TripLeg> legs) {
     if (legs.isEmpty) return 0;

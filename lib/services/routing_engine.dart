@@ -46,6 +46,79 @@ class RoutingEngine {
     return true;
   }
 
+  static int _estimateMinutesForType(TransitType type, int stopsCount) {
+    final isPeak = TransitSpeedConfig.isPeakHour();
+    switch (type) {
+      case TransitType.metro:
+        return (stopsCount * 2.0).round();
+      case TransitType.brts:
+        return (stopsCount * (isPeak ? 2.3 : 2.0)).round();
+      case TransitType.amts:
+        return (stopsCount * (isPeak ? 2.6 : 2.2)).round();
+      case TransitType.all:
+        return (stopsCount * 2.2).round();
+    }
+  }
+
+  static int? _findBestDestinationStopIndex({
+    required List<String> stopIds,
+    required int fromIdx,
+    required String exactDestinationId,
+    required Set<String> matchingDestStopIds,
+  }) {
+    int? exactDestIdx;
+    int? firstHubDestIdx;
+    for (int tIdx = fromIdx + 1; tIdx < stopIds.length; tIdx++) {
+      final sid = stopIds[tIdx];
+      if (sid == exactDestinationId) {
+        exactDestIdx = tIdx;
+        break;
+      }
+      firstHubDestIdx ??= matchingDestStopIds.contains(sid) ? tIdx : null;
+    }
+
+    return (exactDestIdx != null &&
+            (firstHubDestIdx == null || exactDestIdx - firstHubDestIdx <= 5))
+        ? exactDestIdx
+        : firstHubDestIdx;
+  }
+
+  static TripPlan _buildDirectPlan({
+    required RouteModel route,
+    required bool isReversed,
+    required List<String> stopIds,
+    required int fromIdx,
+    required int toIdx,
+    required StopModel boardStop,
+    required StopModel alightStop,
+    required Map<String, StopModel> allStopsMap,
+  }) {
+    final stopsCount = toIdx - fromIdx;
+    final intermediateStops = stopIds
+        .sublist(fromIdx + 1, toIdx)
+        .map((id) => allStopsMap[id])
+        .whereType<StopModel>()
+        .toList();
+
+    return TripPlan(
+      id: 'direct_${route.routeNumber}_${stopsCount}_${boardStop.id}_${alightStop.id}',
+      origin: boardStop,
+      destination: alightStop,
+      tag: TripTag.direct,
+      legs: [
+        _buildTripLeg(
+          route: route,
+          isReversed: isReversed,
+          fromStop: boardStop,
+          toStop: alightStop,
+          intermediateStops: intermediateStops,
+          estimatedMinutes: _estimateMinutesForType(route.transitType, stopsCount),
+          estimatedFare: FareConfig.calculateFare(route.transitType, stopsCount),
+        ),
+      ],
+    );
+  }
+
   static TripLeg _buildTripLeg({
     required RouteModel route,
     required bool isReversed,
@@ -316,6 +389,8 @@ class RoutingEngine {
       id: 'metro_net_${originMetro.id}_${destMetro.id}',
       origin: originMetro,
       destination: destMetro,
+      requestedOrigin: origin,
+      requestedDestination: destination,
       tag: tripLegs.length == 1 ? TripTag.direct : TripTag.fastest,
       legs: tripLegs,
     );
@@ -415,20 +490,6 @@ class RoutingEngine {
 
     double calculateFare(TransitType type, int stopsCount) =>
         FareConfig.calculateFare(type, stopsCount);
-
-    int calculateMinutes(TransitType type, int stopsCount) {
-      final isPeak = TransitSpeedConfig.isPeakHour();
-      switch (type) {
-        case TransitType.metro:
-          return (stopsCount * 2.0).round();
-        case TransitType.brts:
-          return (stopsCount * (isPeak ? 2.3 : 2.0)).round();
-        case TransitType.amts:
-          return (stopsCount * (isPeak ? 2.6 : 2.2)).round();
-        case TransitType.all:
-          return (stopsCount * 2.2).round();
-      }
-    }
 
     final Map<String, String> stopHubMap = precomputedHubMap ?? {
       for (var s in allStops) s.id: getHubKey(s),
@@ -575,56 +636,29 @@ class RoutingEngine {
         continue;
       }
 
-      int? exactDestIdx;
-      int? firstHubDestIdx;
-      for (int tIdx = fromIdx + 1; tIdx < stopIds.length; tIdx++) {
-        final sid = stopIds[tIdx];
-        if (sid == destination.id) {
-          exactDestIdx = tIdx;
-          break;
-        }
-        firstHubDestIdx ??= matchingDestStopIds.contains(sid) ? tIdx : null;
-      }
-
-      final int? chosenDestIdx = (exactDestIdx != null &&
-              (firstHubDestIdx == null || exactDestIdx - firstHubDestIdx <= 5))
-          ? exactDestIdx
-          : firstHubDestIdx;
+      final int? chosenDestIdx = _findBestDestinationStopIndex(
+        stopIds: stopIds,
+        fromIdx: fromIdx,
+        exactDestinationId: destination.id,
+        matchingDestStopIds: matchingDestStopIds,
+      );
 
       if (chosenDestIdx == null) continue;
 
       final actualAlightStop = allStopsMap[stopIds[chosenDestIdx]] ?? destination;
-      final stopsCount = chosenDestIdx - fromIdx;
       final routeKey = '${route.transitType.name}:${route.routeNumber}';
-      final sig = 'direct_${route.routeNumber}_${stopsCount}_${boardStop.id}_${actualAlightStop.id}';
-
-      final sublistIds = stopIds.sublist(fromIdx + 1, chosenDestIdx);
-      final intermediateStops = sublistIds
-          .map((id) => allStopsMap[id])
-          .whereType<StopModel>()
-          .toList();
-
-      final minutes = calculateMinutes(route.transitType, stopsCount);
-      final fare = calculateFare(route.transitType, stopsCount);
 
       directRouteNumbers.add(route.routeNumber);
 
-      final candidate = TripPlan(
-        id: sig,
-        origin: boardStop,
-        destination: actualAlightStop,
-        tag: TripTag.direct,
-        legs: [
-          _buildTripLeg(
-            route: route,
-            isReversed: run['direction'] == 'Return',
-            fromStop: boardStop,
-            toStop: actualAlightStop,
-            intermediateStops: intermediateStops,
-            estimatedMinutes: minutes,
-            estimatedFare: fare,
-          ),
-        ],
+      final candidate = _buildDirectPlan(
+        route: route,
+        isReversed: run['direction'] == 'Return',
+        stopIds: stopIds,
+        fromIdx: fromIdx,
+        toIdx: chosenDestIdx,
+        boardStop: boardStop,
+        alightStop: actualAlightStop,
+        allStopsMap: allStopsMap,
       );
 
       final existing = bestDirectPerRoute[routeKey];
@@ -737,7 +771,7 @@ class RoutingEngine {
                 .map((id) => allStopsMap[id])
                 .whereType<StopModel>()
                 .toList();
-            final leg1Mins = calculateMinutes(route1.transitType, leg1Count);
+            final leg1Mins = _estimateMinutesForType(route1.transitType, leg1Count);
             final leg1Fare = calculateFare(route1.transitType, leg1Count);
 
             final leg2Stops = stopIds2
@@ -745,7 +779,7 @@ class RoutingEngine {
                 .map((id) => allStopsMap[id])
                 .whereType<StopModel>()
                 .toList();
-            final leg2Mins = calculateMinutes(route2.transitType, leg2Count);
+            final leg2Mins = _estimateMinutesForType(route2.transitType, leg2Count);
             final leg2Fare = calculateFare(route2.transitType, leg2Count);
 
             final candidatePlan = TripPlan(
@@ -844,7 +878,7 @@ class RoutingEngine {
         allRouteRuns: routeRuns,
         allStopsMap: allStopsMap,
         seenPlanSignatures: seenPlanSignatures,
-        calculateMinutes: calculateMinutes,
+        calculateMinutes: _estimateMinutesForType,
         calculateFare: calculateFare,
         origHub: origHub,
         destHub: destHub,
@@ -921,6 +955,8 @@ class RoutingEngine {
           id: p.id,
           origin: p.origin,
           destination: p.destination,
+          requestedOrigin: origin,
+          requestedDestination: destination,
           legs: p.legs,
           tag: newTag,
         ));
@@ -1210,6 +1246,9 @@ class RoutingEngine {
 
     if (candidateStops.isEmpty) return null;
 
+    final Map<String, StopModel> allStopsMap = precomputedStopsMap ?? {
+      for (var s in allStops) s.id: s,
+    };
     final Map<String, int> candDistMap = {
       for (var c in candidateStops) (c['stop'] as StopModel).id: c['dist'] as int
     };
@@ -1219,18 +1258,34 @@ class RoutingEngine {
     final Map<String, Set<String>> directRoutesByCandId = {};
     final Map<String, int> minTravelMinsByCandId = {};
 
-    void scanDirection(RouteModel route, List<String> sids) {
+    void scanDirection(RouteModel route, List<String> sids, bool isReversed) {
       for (int i = 0; i < sids.length - 1; i++) {
         final cId = sids[i];
         if (!candDistMap.containsKey(cId)) continue;
-        for (int j = i + 1; j < sids.length; j++) {
-          if (matchingDestStopIds.contains(sids[j])) {
-            directRoutesByCandId.putIfAbsent(cId, () => {}).add(route.displayNumber);
-            final legMins = ((j - i) * 2.2).round();
-            final cur = minTravelMinsByCandId[cId] ?? 999;
-            if (legMins < cur) minTravelMinsByCandId[cId] = legMins;
-            break;
-          }
+        final int? chosenDestIdx = _findBestDestinationStopIndex(
+          stopIds: sids,
+          fromIdx: i,
+          exactDestinationId: destination.id,
+          matchingDestStopIds: matchingDestStopIds,
+        );
+        if (chosenDestIdx == null) continue;
+
+        directRoutesByCandId.putIfAbsent(cId, () => {}).add(route.displayNumber);
+        final boardStop = candStopMap[cId]!;
+        final alightStop = allStopsMap[sids[chosenDestIdx]] ?? destination;
+        final candidatePlan = _buildDirectPlan(
+          route: route,
+          isReversed: isReversed,
+          stopIds: sids,
+          fromIdx: i,
+          toIdx: chosenDestIdx,
+          boardStop: boardStop,
+          alightStop: alightStop,
+          allStopsMap: allStopsMap,
+        );
+        final cur = minTravelMinsByCandId[cId];
+        if (cur == null || candidatePlan.totalMinutes < cur) {
+          minTravelMinsByCandId[cId] = candidatePlan.totalMinutes;
         }
       }
     }
@@ -1242,14 +1297,18 @@ class RoutingEngine {
       }
 
       final sids = route.stopIds;
-      scanDirection(route, sids);
+      scanDirection(route, sids, false);
 
       if (canRouteInReverse(route)) {
-        scanDirection(route, route.stopIdsForDirection(reversed: true));
+        scanDirection(route, route.stopIdsForDirection(reversed: true), true);
       }
     }
 
     if (directRoutesByCandId.isEmpty) return null;
+
+    final int? bestCurrentMins = currentPlans.isEmpty
+        ? null
+        : currentPlans.map((p) => p.totalMinutes).reduce(math.min);
 
     // 4. Select best candidate
     NearbyDirectSuggestion? bestSuggestion;
@@ -1266,12 +1325,9 @@ class RoutingEngine {
       final walkingMins = math.max(1, (distMeters / 80).ceil());
       final totalCandidateMins = walkingMins + minTravelMins;
 
-      // Estimated minutes saved vs best transfer route in currentPlans
-      int minutesSaved = 0;
-      if (currentPlans.isNotEmpty) {
-        final bestCurrentMins = currentPlans.first.totalMinutes;
-        minutesSaved = (bestCurrentMins - totalCandidateMins);
-      }
+      // Estimated minutes saved vs fastest route in currentPlans (0 when not faster)
+      final int minutesSaved =
+          bestCurrentMins != null ? (bestCurrentMins - totalCandidateMins) : 0;
 
       // Score: More direct routes is huge; lower distance and travel time is favored
       final score = (directRouteNumbers.length * 150) - distMeters - (totalCandidateMins * 2);
@@ -1282,7 +1338,7 @@ class RoutingEngine {
           distanceMeters: distMeters,
           walkingMinutes: walkingMins,
           directRouteNumbers: directRouteNumbers.toList(),
-          estimatedMinutesSaved: minutesSaved > 0 ? minutesSaved : 15,
+          estimatedMinutesSaved: math.max(0, minutesSaved),
           directTravelMinutes: minTravelMins,
         );
       }

@@ -4,6 +4,7 @@ import '../core/constants.dart';
 import '../core/app_translations.dart';
 import '../models/trip_plan.dart';
 import '../utils/localized_context.dart';
+import '../utils/map_launcher.dart';
 
 class RouteCard extends StatelessWidget {
   final TripPlan tripPlan;
@@ -22,6 +23,7 @@ class RouteCard extends StatelessWidget {
     final accentColor = _getAccentBarColor(tripPlan);
     final scheduleWarning =
         tripPlan.primaryScheduleWarning(isGujarati: isGu);
+    final nearbyHint = _buildNearbyStopHint(tripPlan, isGu: isGu);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -149,38 +151,27 @@ class RouteCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
 
-                    if (scheduleWarning != null) ...[
-                      Container(
-                        width: double.infinity,
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFFBEB),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFFDE68A)),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.info_outline_rounded,
-                                size: 14, color: Color(0xFFD97706)),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                scheduleWarning,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF92400E),
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
+                    if (nearbyHint != null)
+                      _buildBannerChip(
+                        icon: Icons.directions_walk_rounded,
+                        text: nearbyHint,
+                        bgColor: AppTheme.cobaltSoft,
+                        borderColor: const Color(0xFFBFDBFE),
+                        iconColor: AppTheme.cobalt,
+                        textColor: AppTheme.onCobaltSoft,
+                        maxLines: 2,
                       ),
-                    ],
+
+                    if (scheduleWarning != null)
+                      _buildBannerChip(
+                        icon: Icons.info_outline_rounded,
+                        text: scheduleWarning,
+                        bgColor: const Color(0xFFFFFBEB),
+                        borderColor: const Color(0xFFFDE68A),
+                        iconColor: const Color(0xFFD97706),
+                        textColor: const Color(0xFF92400E),
+                        maxLines: 1,
+                      ),
 
                     const Divider(height: 1, color: AppTheme.borderSubtle),
                     const SizedBox(height: 10),
@@ -250,6 +241,81 @@ class RouteCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  String? _buildNearbyStopHint(TripPlan plan, {required bool isGu}) {
+    final parts = <String>[];
+    if (plan.startsFromNearbyStop) {
+      final board = plan.legs.first.fromStop;
+      final guidance = TransferGuidance.compute(
+        alightStop: plan.requestedOrigin!,
+        boardStop: board,
+      );
+      final mode = plan.legs.first.transitType.localizedBadgeText(gujarati: isGu);
+      final distText = guidance.distanceMeters != null ? ' • ~${guidance.distanceMeters}m' : '';
+      final bName = board.displayName(gujarati: isGu);
+      parts.add(isGu
+          ? 'ચડો: $bName ($mode$distText)'
+          : 'Board at $bName ($mode$distText)');
+    }
+    if (plan.endsAtNearbyStop) {
+      final alight = plan.legs.last.toStop;
+      final guidance = TransferGuidance.compute(
+        alightStop: alight,
+        boardStop: plan.requestedDestination!,
+      );
+      final mode = plan.legs.last.transitType.localizedBadgeText(gujarati: isGu);
+      final distText = guidance.distanceMeters != null ? ' • ~${guidance.distanceMeters}m' : '';
+      final aName = alight.displayName(gujarati: isGu);
+      parts.add(isGu
+          ? 'ઉતરો: $aName ($mode$distText)'
+          : 'Alight at $aName ($mode$distText)');
+    }
+    return parts.isEmpty ? null : parts.join('\n');
+  }
+
+  Widget _buildBannerChip({
+    required IconData icon,
+    required String text,
+    required Color bgColor,
+    required Color borderColor,
+    required Color iconColor,
+    required Color textColor,
+    required int maxLines,
+  }) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1.5),
+            child: Icon(icon, size: 14, color: iconColor),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: textColor,
+                height: 1.35,
+              ),
+              maxLines: maxLines,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
       ),
     );
   }

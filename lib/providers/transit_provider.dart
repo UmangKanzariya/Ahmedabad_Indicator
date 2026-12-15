@@ -17,14 +17,17 @@ import '../services/user_location.dart';
 class TransitProvider extends ChangeNotifier {
   final LocalDatabase _db = LocalDatabase.instance;
   final OtaSyncService _otaService;
+  final LocationService? _locationService;
   final Future<String?> Function() _loadSavedLanguage;
   final Future<void> Function(String) _saveLanguage;
 
   TransitProvider({
     OtaSyncService? otaService,
+    LocationService? locationService,
     Future<String?> Function()? loadSavedLanguage,
     Future<void> Function(String)? saveLanguage,
   })  : _otaService = otaService ?? OtaSyncService.instance,
+        _locationService = locationService,
         _loadSavedLanguage = loadSavedLanguage ?? LanguagePrefs.loadLanguageCode,
         _saveLanguage = saveLanguage ?? LanguagePrefs.saveLanguageCode;
 
@@ -260,13 +263,21 @@ class TransitProvider extends ChangeNotifier {
   }
 
   // NEAR ME SPATIAL SEARCH
-  Future<void> fetchNearbyStops({UserLocation? manualLocation, TransitType filter = TransitType.all}) async {
+  Future<void> fetchNearbyStops({
+    UserLocation? manualLocation,
+    TransitType filter = TransitType.all,
+    bool forceRefreshLocation = false,
+  }) async {
     _isLoadingNearby = true;
     notifyListeners();
 
     try {
       UserLocation? location = manualLocation;
-      location ??= await LocationService.instance.getCurrentLocation();
+      if (location == null && !forceRefreshLocation) {
+        location = _currentUserLocation;
+      }
+      location ??= await (_locationService ?? LocationService.instance)
+          .getCurrentLocation();
       _currentUserLocation = location;
 
       if (location != null) {

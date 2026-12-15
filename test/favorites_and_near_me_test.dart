@@ -1,12 +1,65 @@
 import 'dart:io';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:provider/provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:ahmedabad_indicator/core/constants.dart';
 import 'package:ahmedabad_indicator/data/local_database.dart';
 import 'package:ahmedabad_indicator/models/favorite_trip.dart';
 import 'package:ahmedabad_indicator/providers/transit_provider.dart';
+import 'package:ahmedabad_indicator/services/location_service.dart';
+import 'package:ahmedabad_indicator/services/ota_sync_service.dart';
 import 'package:ahmedabad_indicator/services/user_location.dart';
+import 'package:ahmedabad_indicator/widgets/near_me_sheet.dart';
+
+class _FakeLocationService implements LocationService {
+  UserLocation? nextLocation;
+  int callCount = 0;
+
+  _FakeLocationService(this.nextLocation);
+
+  @override
+  Future<UserLocation?> getCurrentLocation() async {
+    callCount++;
+    return nextLocation;
+  }
+}
+
+class _FakeGeolocatorPlatform extends GeolocatorPlatform {
+  bool serviceEnabled;
+  LocationPermission permission;
+  bool openLocationResult;
+  bool openAppResult;
+  int openLocationCalls = 0;
+  int openAppCalls = 0;
+
+  _FakeGeolocatorPlatform({
+    required this.serviceEnabled,
+    required this.permission,
+    this.openLocationResult = true,
+    this.openAppResult = true,
+  });
+
+  @override
+  Future<bool> isLocationServiceEnabled() async => serviceEnabled;
+
+  @override
+  Future<LocationPermission> checkPermission() async => permission;
+
+  @override
+  Future<bool> openLocationSettings() async {
+    openLocationCalls++;
+    return openLocationResult;
+  }
+
+  @override
+  Future<bool> openAppSettings() async {
+    openAppCalls++;
+    return openAppResult;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -124,6 +177,165 @@ void main() {
       // Toggle OFF
       await provider.toggleFavorite(from, to);
       expect(provider.isCurrentFavorite(from, to), false);
+    });
+  });
+
+  group('Near Me GPS Reuse & No-Fallback Tests', () {
+    test('Switching filters reuses live GPS fix without re-querying or falling back to Old High Court', () async {
+      final fakeLoc = _FakeLocationService(UserLocation.iskcon);
+      final provider = TransitProvider(
+        otaService: OtaSyncService(manifestUrl: ''),
+        locationService: fakeLoc,
+      );
+      await provider.initialize();
+
+      await provider.fetchNearbyStops(
+        filter: TransitType.all,
+        forceRefreshLocation: true,
+      );
+      expect(fakeLoc.callCount, 1);
+      expect(provider.nearbyStops, isNotEmpty);
+
+      // Even if subsequent GPS call would fail/return null, filter switches reuse cached GPS fix
+      fakeLoc.nextLocation = null;
+      await provider.fetchNearbyStops(filter: TransitType.brts);
+      expect(fakeLoc.callCount, 1);
+      expect(provider.currentUserLocation?.locationName, UserLocation.iskcon.locationName);
+      expect(provider.nearbyStops.every((s) => s.stop.transitType == TransitType.brts), true);
+
+      // Explicit refresh re-queries GPS and clears stops honestly if unavailable
+      await provider.fetchNearbyStops(
+        filter: TransitType.all,
+        forceRefreshLocation: true,
+      );
+      expect(fakeLoc.callCount, 2);
+      expect(provider.currentUserLocation, isNull);
+      expect(provider.nearbyStops, isEmpty);
+    });
+
+    testWidgets('NearMeSheet shows GPS Location Unavailable instead of Old High Court when GPS is null',
+        (WidgetTester tester) async {
+      final fakeLoc = _FakeLocationService(null);
+      final provider = TransitProvider(
+        otaService: OtaSyncService(manifestUrl: ''),
+        locationService: fakeLoc,
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<TransitProvider>.value(
+          value: provider,
+          child: const MaterialApp(
+            home: Scaffold(body: NearMeSheet()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('GPS Location Unavailable'), findsWidgets);
+      expect(find.textContaining('Old High Court'), findsNothing);
+    });
+
+    testWidgets('NearMeSheet keeps real location on Metro filter and does not fall back to Old High Court',
+        (WidgetTester tester) async {
+      const sarkhejLoc = UserLocation(
+        latitude: 22.98798,
+        longitude: 72.49528,
+        locationName: 'Current Location',
+      );
+      final fakeLoc = _FakeLocationService(sarkhejLoc);
+      final provider = TransitProvider(
+        otaService: OtaSyncService(manifestUrl: ''),
+        locationService: fakeLoc,
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<TransitProvider>.value(
+          value: provider,
+          child: const MaterialApp(
+            home: Scaffold(body: NearMeSheet()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(provider.nearbyStops, isNotEmpty);
+      expect(fakeLoc.callCount, 1);
+
+      // Tap Metro filter pill — must NOT re-query GPS or show Old High Court
+      fakeLoc.nextLocation = null;
+      await tester.tap(find.text('Metro'));
+      await tester.pumpAndSettle();
+
+      expect(fakeLoc.callCount, 1);
+      expect(find.textContaining('Old High Court'), findsNothing);
+      expect(find.text('No Stops Found Nearby'), findsOneWidget);
+    });
+
+    testWidgets('Settings button opens location settings when GPS service is disabled',
+        (WidgetTester tester) async {
+      final originalGeolocator = GeolocatorPlatform.instance;
+      final fakeGeo = _FakeGeolocatorPlatform(
+        serviceEnabled: false,
+        permission: LocationPermission.denied,
+      );
+      GeolocatorPlatform.instance = fakeGeo;
+      addTearDown(() => GeolocatorPlatform.instance = originalGeolocator);
+
+      final provider = TransitProvider(
+        otaService: OtaSyncService(manifestUrl: ''),
+        locationService: _FakeLocationService(null),
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<TransitProvider>.value(
+          value: provider,
+          child: const MaterialApp(
+            home: Scaffold(body: NearMeSheet()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+
+      expect(fakeGeo.openLocationCalls, 1);
+      expect(fakeGeo.openAppCalls, 0);
+    });
+
+    testWidgets('Settings button opens app settings when permission is denied, and shows inline hint if both fail',
+        (WidgetTester tester) async {
+      final originalGeolocator = GeolocatorPlatform.instance;
+      final fakeGeo = _FakeGeolocatorPlatform(
+        serviceEnabled: true,
+        permission: LocationPermission.deniedForever,
+        openAppResult: false,
+        openLocationResult: false,
+      );
+      GeolocatorPlatform.instance = fakeGeo;
+      addTearDown(() => GeolocatorPlatform.instance = originalGeolocator);
+
+      final provider = TransitProvider(
+        otaService: OtaSyncService(manifestUrl: ''),
+        locationService: _FakeLocationService(null),
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<TransitProvider>.value(
+          value: provider,
+          child: const MaterialApp(
+            home: Scaffold(body: NearMeSheet()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+
+      expect(fakeGeo.openAppCalls, 1);
+      expect(fakeGeo.openLocationCalls, 1);
+      expect(find.textContaining('Could not open settings automatically'), findsOneWidget);
     });
   });
 }

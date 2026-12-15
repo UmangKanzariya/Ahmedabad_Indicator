@@ -499,5 +499,34 @@ void main() {
         'સમય બહાર (07:26 AM - 07:22 PM)',
       );
     });
+
+    test('findTripPlans preserves searched origin/destination when boarding at nearby sister stop', () {
+      final sarkhejCross = stopsMap['AMC_1767']!;
+      final nehruChokdi = allStops.firstWhere((s) => s.name.toLowerCase() == 'nehru chokdi');
+      final prioritizedRoutes = List<RouteModel>.from(allRoutes)
+        ..sort((a, b) => a.transitType.index.compareTo(b.transitType.index));
+
+      final plans = RoutingEngine.findTripPlans(
+        origin: sarkhejCross,
+        destination: nehruChokdi,
+        allRoutes: prioritizedRoutes,
+        allStops: allStops,
+        precomputedStopsMap: stopsMap,
+        precomputedHubMap: hubMap,
+      );
+
+      expect(plans.isNotEmpty, isTrue);
+      for (final plan in plans) {
+        expect(plan.requestedOrigin?.id, sarkhejCross.id);
+        expect(plan.requestedDestination?.id, nehruChokdi.id);
+        expect(plan.displayOrigin.id, sarkhejCross.id);
+        expect(plan.displayDestination.id, nehruChokdi.id);
+      }
+      final sisterPlan = plans.firstWhere(
+        (p) => p.legs.isNotEmpty && p.legs.first.fromStop.id != sarkhejCross.id,
+      );
+      expect(sisterPlan.startsFromNearbyStop, isTrue);
+      expect(sisterPlan.origin.id, sisterPlan.legs.first.fromStop.id);
+    });
   });
 }
