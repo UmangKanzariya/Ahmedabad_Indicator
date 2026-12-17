@@ -35,6 +35,9 @@ class _StopPickerScreenState extends State<StopPickerScreen> {
     _selectedType = widget.initialType;
     _searchController.addListener(_onControllerChanged);
     _stops = LocalDatabase.instance.getAllStopsImmediate(transitType: _selectedType);
+    if (!LocalDatabase.instance.isFullDatasetLoaded) {
+      unawaited(_loadStops());
+    }
   }
 
   void _onControllerChanged() {

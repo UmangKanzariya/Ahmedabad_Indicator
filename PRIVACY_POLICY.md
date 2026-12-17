@@ -1,9 +1,23 @@
-# Privacy Policy — Ahmedabad Indicator
+# Privacy Policy & Disclaimer — Ahmedabad Indicator
 
 **Last Updated:** December 2026  
+**Developer:** Vertexile  
 **Package ID:** `com.vertexile.ahmindicator`
 
-Ahmedabad Indicator is designed as a **privacy-first, offline-first public transit guide** for AMTS City Bus, BRTS Janmarg, and Ahmedabad Metro.
+Ahmedabad Indicator is an **independent, privacy-first, offline-first public transit guide** for AMTS City Bus, BRTS Janmarg, GTSL (Gandhinagar), and Ahmedabad Metro.
+
+## Disclaimer (Non-Government Entity)
+Ahmedabad Indicator is developed independently by Vertexile. It **does not represent a government entity** and is **not affiliated with, endorsed by, or operated by** the Ahmedabad Municipal Corporation (AMC), Ahmedabad Municipal Transport Service (AMTS), Ahmedabad Janmarg Limited (AJL / BRTS), Gujarat Metro Rail Corporation (GMRC), or Gandhinagar Municipal Corporation (GMC / GTSL).
+
+All transit routes, stop locations, schedules, and fares are estimates compiled from publicly available transit schedules and community GTFS feeds, and may change without notice.
+
+## Official Sources of Information
+For official and up-to-date schedules, fares, and public notices, please refer to the original transit authorities:
+- **Ahmedabad Municipal Corporation (AMC):** https://ahmedabadcity.gov.in/
+- **AMTS & BRTS Public Transit Portal (AmdavadOne):** https://amdavadone.in/
+- **Ahmedabad BRTS (Ahmedabad Janmarg Ltd. / AJL):** https://www.ahmedabadbrts.org/
+- **Ahmedabad Metro (Gujarat Metro Rail Corporation / GMRC):** https://www.gujaratmetrorail.com/
+- **Gandhinagar City Bus (GMC / GTSL):** https://gandhinagarmunicipal.com/
 
 ## 1. Data We Do Not Collect
 - We **do not** require account creation, login, phone number, email address, or personal identity information.
@@ -19,8 +33,9 @@ Ahmedabad Indicator is designed as a **privacy-first, offline-first public trans
 
 ## 4. Network & External App Links
 - **OTA Route Updates:** Periodically checks the public transit dataset endpoint (`ota/version.json`) when internet is available to download updated public stops and routes. No personal identifiers are sent.
-- **Google Maps & WhatsApp Actions:** When you tap **Walk in Maps**, **Walk Path**, **Route Map**, or **Share on WhatsApp**, the app opens Google Maps or WhatsApp externally with the selected stop or journey summary. Your use of Google Maps or WhatsApp is governed by their respective privacy policies.
+- **Official Source Links, Google Maps & WhatsApp Actions:** When you tap an official transit source link, **Walk in Maps**, **Walk Path**, **Route Map**, or **Share on WhatsApp**, the app opens your browser, Google Maps, or WhatsApp externally. Your use of those external sites or apps is governed by their respective privacy policies.
 
 ## 5. Contact
-For questions, transit data corrections, or privacy requests, please open an issue at the project repository:  
-https://github.com/UmangKanzariya/Ahmedabad_Indicator
+For questions, transit data corrections, or privacy requests:
+- Email: `info@vertexile.com`
+- Repository issues: https://github.com/UmangKanzariya/Ahmedabad_Indicator

@@ -5,6 +5,7 @@ import '../core/constants.dart';
 import '../core/fare_config.dart';
 import '../providers/transit_provider.dart';
 import '../widgets/shared/crisp_bottom_nav.dart';
+import '../widgets/shared/official_sources_card.dart';
 
 class FareCalculatorScreen extends StatelessWidget {
   const FareCalculatorScreen({super.key});
@@ -31,12 +32,15 @@ class FareCalculatorScreen extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 820),
           child: ListView(
             padding: const EdgeInsets.all(16),
-            children: FareConfig.allSchemes.map((scheme) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: _buildFareCard(context, scheme, isGu),
-              );
-            }).toList(),
+            children: [
+              ...FareConfig.allSchemes.map((scheme) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: _buildFareCard(context, scheme, isGu),
+                );
+              }),
+              OfficialSourcesCard(isGujarati: isGu),
+            ],
           ),
         ),
       ),

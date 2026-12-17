@@ -9,6 +9,7 @@ import '../models/stop_model.dart';
 import '../providers/transit_provider.dart';
 import '../utils/display_utils.dart' as utils;
 import '../utils/map_launcher.dart';
+import '../widgets/shared/official_sources_card.dart';
 import '../widgets/transit_badge.dart';
 
 class RouteDetailScreen extends StatefulWidget {
@@ -289,6 +290,20 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
                           ),
                         ),
                       ),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: OfficialSourceLinksRow(
+                          isGujarati: isGu,
+                          sources: AppTransitSources.forTypes(
+                            plan.legs.map((l) => l.transitType),
+                            hasGtsl: plan.legs.any((l) =>
+                                l.routeNumber.toUpperCase().startsWith('GTSL')),
+                            hasNonGtslAmts: plan.legs.any((l) =>
+                                l.transitType == TransitType.amts &&
+                                !l.routeNumber.toUpperCase().startsWith('GTSL')),
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 18),
                     ],
                   ),
@@ -337,13 +352,9 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
               ? '$fromName ની જ ચોકડી પર (~${dist}m)'
               : 'Same junction from $fromName (~${dist}m)');
     } else if (dist != null && walkMins != null) {
-      detailText = isOriginAccess
-          ? (isGujarati
-              ? '$fromName થી ~${dist}m (~$walkMins મિનિટ ચાલો)'
-              : 'Walk ~${dist}m (~$walkMins min) from $fromName')
-          : (isGujarati
-              ? '$fromName થી ~${dist}m (~$walkMins મિનિટ ચાલો)'
-              : 'Walk ~${dist}m (~$walkMins min) from $fromName');
+      detailText = isGujarati
+          ? '$fromName થી ~${dist}m (~$walkMins મિનિટ ચાલો)'
+          : 'Walk ~${dist}m (~$walkMins min) from $fromName';
     } else {
       detailText = isOriginAccess
           ? (isGujarati

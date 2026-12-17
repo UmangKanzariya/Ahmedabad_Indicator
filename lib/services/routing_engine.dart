@@ -208,10 +208,44 @@ class RoutingEngine {
     }
 
     nearby.sort((a, b) => a.distanceMeters.compareTo(b.distanceMeters));
-    if (nearby.length > limit) {
+    if (nearby.length <= limit) {
+      return nearby;
+    }
+
+    if (transitType != TransitType.all || limit < 6) {
       return nearby.sublist(0, limit);
     }
-    return nearby;
+
+    // Reserve representation for rapid transit (Metro & BRTS) so dense AMTS corridors
+    // do not push nearby Metro/BRTS stations completely out of the "All" list.
+    final metroStops = nearby.where((x) => x.stop.transitType == TransitType.metro).toList();
+    final brtsStops = nearby.where((x) => x.stop.transitType == TransitType.brts).toList();
+    final int metroQuota = math.min(math.max(1, limit ~/ 6), metroStops.length);
+    final int brtsQuota = math.min(math.max(1, limit ~/ 5), brtsStops.length);
+
+    final selected = <NearbyStopItem>[];
+    final selectedIds = <String>{};
+
+    for (final item in metroStops.take(metroQuota)) {
+      if (selectedIds.add(item.stop.id)) {
+        selected.add(item);
+      }
+    }
+    for (final item in brtsStops.take(brtsQuota)) {
+      if (selected.length >= limit) break;
+      if (selectedIds.add(item.stop.id)) {
+        selected.add(item);
+      }
+    }
+    for (final item in nearby) {
+      if (selected.length >= limit) break;
+      if (selectedIds.add(item.stop.id)) {
+        selected.add(item);
+      }
+    }
+
+    selected.sort((a, b) => a.distanceMeters.compareTo(b.distanceMeters));
+    return selected;
   }
 
   // 2. HUB & INTERCHANGE KEY RESOLVER
@@ -405,6 +439,71 @@ class RoutingEngine {
     return match != null ? match.group(1)! : cleaned;
   }
 
+  static int _accessWalkPenalty(
+    TripPlan p, {
+    StopModel? origin,
+    StopModel? destination,
+  }) {
+    if (p.legs.isEmpty) return 0;
+    int walk = 0;
+    final reqOrigId = origin?.id ?? p.requestedOrigin?.id;
+    final reqDestId = destination?.id ?? p.requestedDestination?.id;
+    if (reqOrigId != null && p.legs.first.fromStop.id != reqOrigId) {
+      walk++;
+    }
+    if (reqDestId != null && p.legs.last.toStop.id != reqDestId) {
+      walk++;
+    }
+    return walk;
+  }
+
+  /// Canonical comparator for identifying and ordering the genuinely fastest trip plans.
+  /// Breaks ties cleanly when multiple options share the same rounded [TripPlan.totalMinutes].
+  static int compareFastest(
+    TripPlan a,
+    TripPlan b, {
+    StopModel? origin,
+    StopModel? destination,
+  }) {
+    if (a.totalMinutes != b.totalMinutes) {
+      return a.totalMinutes.compareTo(b.totalMinutes);
+    }
+    if (a.exactMinutes != b.exactMinutes) {
+      return a.exactMinutes.compareTo(b.exactMinutes);
+    }
+    if (a.hasSparseLeg != b.hasSparseLeg) {
+      return a.hasSparseLeg ? 1 : -1;
+    }
+    if (a.expectedTotalWaitMinutes != b.expectedTotalWaitMinutes) {
+      return a.expectedTotalWaitMinutes.compareTo(b.expectedTotalWaitMinutes);
+    }
+    if (a.transfers != b.transfers) {
+      return a.transfers.compareTo(b.transfers);
+    }
+    final aWalk = _accessWalkPenalty(a, origin: origin, destination: destination);
+    final bWalk = _accessWalkPenalty(b, origin: origin, destination: destination);
+    if (aWalk != bWalk) {
+      return aWalk.compareTo(bWalk);
+    }
+    if (a.totalFare != b.totalFare) {
+      return a.totalFare.compareTo(b.totalFare);
+    }
+    if (a.totalStopsCount != b.totalStopsCount) {
+      return a.totalStopsCount.compareTo(b.totalStopsCount);
+    }
+    return a.id.compareTo(b.id);
+  }
+
+  /// Returns all trip plans tied at the minimum displayed duration ([TripPlan.totalMinutes]),
+  /// ordered by [compareFastest] so the true fastest & highest-frequency option appears first.
+  static List<TripPlan> selectFastestPlans(List<TripPlan> plans) {
+    if (plans.isEmpty) return const [];
+    final sorted = List<TripPlan>.from(plans)
+      ..sort((a, b) => compareFastest(a, b));
+    final minMins = sorted.first.totalMinutes;
+    return sorted.where((p) => p.totalMinutes == minMins).toList();
+  }
+
   static bool _isBetterDirectPlan(
     TripPlan candidate,
     TripPlan existing,
@@ -431,7 +530,16 @@ class RoutingEngine {
     if (candidate.totalFare != existing.totalFare) {
       return candidate.totalFare < existing.totalFare;
     }
-    return candidate.totalStopsCount < existing.totalStopsCount;
+    if (candidate.totalStopsCount != existing.totalStopsCount) {
+      return candidate.totalStopsCount < existing.totalStopsCount;
+    }
+    if (candidate.exactMinutes != existing.exactMinutes) {
+      return candidate.exactMinutes < existing.exactMinutes;
+    }
+    if (candidate.hasSparseLeg != existing.hasSparseLeg) {
+      return !candidate.hasSparseLeg;
+    }
+    return candidate.expectedTotalWaitMinutes < existing.expectedTotalWaitMinutes;
   }
 
   // Helper: Check if a route run directly reaches target stop IDs after a given index
@@ -814,7 +922,14 @@ class RoutingEngine {
             final f2 = '${route2.transitType.name}_${getBaseRouteFamily(route2.routeNumber)}';
             final pairKey = '${f1}__$f2';
             final existing = bestTransferPerRoutePair[pairKey];
-            if (existing == null || candidatePlan.totalMinutes < existing.totalMinutes) {
+            if (existing == null ||
+                compareFastest(
+                      candidatePlan,
+                      existing,
+                      origin: origin,
+                      destination: destination,
+                    ) <
+                    0) {
               bestTransferPerRoutePair[pairKey] = candidatePlan;
             }
             break;
@@ -838,14 +953,18 @@ class RoutingEngine {
       validTransfers = validTransfers.where((p) => p.totalMinutes <= maxAllowedMinutes).toList();
 
       // Cap transfers when direct buses are available
-      validTransfers.sort((a, b) => a.totalMinutes.compareTo(b.totalMinutes));
+      validTransfers.sort(
+        (a, b) => compareFastest(a, b, origin: origin, destination: destination),
+      );
       if (validTransfers.length > 5) {
         validTransfers = validTransfers.sublist(0, 5);
       }
     } else {
       // When NO direct routes exist, sort transfers by duration and keep top 5-7 best diverse routes
       if (validTransfers.isNotEmpty) {
-        validTransfers.sort((a, b) => a.totalMinutes.compareTo(b.totalMinutes));
+        validTransfers.sort(
+          (a, b) => compareFastest(a, b, origin: origin, destination: destination),
+        );
         final int minTransferMinutes = validTransfers.first.totalMinutes;
         // Filter out extreme detours (>25% slower than the fastest transfer option)
         final int maxAllowedMinutes = (minTransferMinutes * 1.25).round().clamp(minTransferMinutes + 12, minTransferMinutes + 25);
@@ -857,7 +976,7 @@ class RoutingEngine {
           final bHasMetro = b.transitTypesUsed.contains(TransitType.metro);
           if (aHasMetro && !bHasMetro && a.totalMinutes <= b.totalMinutes + 8) return -1;
           if (!aHasMetro && bHasMetro && b.totalMinutes <= a.totalMinutes + 8) return 1;
-          return a.totalMinutes.compareTo(b.totalMinutes);
+          return compareFastest(a, b, origin: origin, destination: destination);
         });
 
         if (validTransfers.length > 6) {
@@ -924,18 +1043,34 @@ class RoutingEngine {
           return aExactDest ? -1 : 1;
         }
 
-        return a.totalStopsCount.compareTo(b.totalStopsCount);
+        if (a.totalStopsCount != b.totalStopsCount) {
+          return a.totalStopsCount.compareTo(b.totalStopsCount);
+        }
+        return compareFastest(a, b, origin: origin, destination: destination);
       });
 
       final minFare = tripPlans.map((p) => p.totalFare).reduce(math.min);
       final minMins = tripPlans.map((p) => p.totalMinutes).reduce(math.min);
       final hasDirect = tripPlans.any((p) => p.isDirect);
 
+      int fastestIdx = 0;
+      for (int i = 1; i < tripPlans.length; i++) {
+        if (compareFastest(
+              tripPlans[i],
+              tripPlans[fastestIdx],
+              origin: origin,
+              destination: destination,
+            ) <
+            0) {
+          fastestIdx = i;
+        }
+      }
+
       final updatedPlans = <TripPlan>[];
       for (int i = 0; i < tripPlans.length; i++) {
         final p = tripPlans[i];
         TripTag newTag;
-        if (p.totalMinutes == minMins && i == 0) {
+        if (i == fastestIdx) {
           newTag = TripTag.fastest;
         } else if (p.isDirect) {
           newTag = TripTag.direct;
@@ -1143,7 +1278,14 @@ class RoutingEngine {
               final familyKey = '${f1}__${f2}__$f3';
 
               final existing = bestPerFamilyTriplet[familyKey];
-              if (existing == null || candidatePlan.totalMinutes < existing.totalMinutes) {
+              if (existing == null ||
+                  compareFastest(
+                        candidatePlan,
+                        existing,
+                        origin: origin,
+                        destination: destination,
+                      ) <
+                      0) {
                 bestPerFamilyTriplet[familyKey] = candidatePlan;
               }
               break;
@@ -1171,7 +1313,7 @@ class RoutingEngine {
         if (a.totalFare < b.totalFare) return -1;
         if (b.totalFare < a.totalFare) return 1;
       }
-      return a.totalMinutes.compareTo(b.totalMinutes);
+      return compareFastest(a, b, origin: origin, destination: destination);
     });
     if (sortedPlans.length > 5) {
       return sortedPlans.sublist(0, 5);

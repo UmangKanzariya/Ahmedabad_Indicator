@@ -229,6 +229,7 @@ void main() {
       expect(find.text('અમદાવાદ મેટ્રો નેટવર્ક'), findsOneWidget);
       expect(find.text('બ્લુ લાઇન (પૂર્વ-પશ્ચિમ)'), findsOneWidget);
       expect(find.textContaining('બ્લુ લાઇન કોરિડોર'), findsOneWidget);
+      expect(find.text(AppTransitSources.metro.labelGu), findsOneWidget);
 
       await tester.tap(find.text('થલતેજ ગામ').first);
       await tester.pumpAndSettle();
@@ -308,6 +309,9 @@ void main() {
 
       expect(find.text('બીઆરટીએસ 1D'), findsWidgets);
       expect(find.text('કુલ 2 સ્ટેશન'), findsOneWidget);
+      expect(find.textContaining('સત્તાવાર સમય'), findsNothing);
+      expect(find.textContaining('નિર્ધારિત સમય'), findsOneWidget);
+      expect(find.text(AppTransitSources.brts.labelGu), findsOneWidget);
 
       await tester.pumpWidget(
         ChangeNotifierProvider<TransitProvider>.value(
@@ -317,6 +321,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('ભાડા ચાર્ટ અને માર્ગદર્શિકા'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text(AppTransitSources.metro.labelGu),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('સરકારી સંસ્થાનું પ્રતિનિધિત્વ કરતી નથી'), findsOneWidget);
+      expect(find.text(AppTransitSources.metro.labelGu), findsOneWidget);
 
       final plan = TripPlan(
         id: 'gu_detail_plan',
@@ -347,6 +359,27 @@ void main() {
 
       expect(find.text('ડાયરેક્ટ રૂટ'), findsWidgets);
       expect(find.text('બીઆરટીએસ 1D માં બેસો'), findsOneWidget);
+      expect(find.text(AppTransitSources.brts.labelGu), findsOneWidget);
+
+      // Verify GTSL route links specifically to Gandhinagar Municipal Corporation
+      const gtslRoute = RouteModel(
+        id: 'gtsl_test',
+        routeNumber: 'GTSL Pathikashram - Chiloda',
+        routeName: 'Pathikashram ⇄ Chiloda',
+        transitType: TransitType.amts,
+        origin: 'Pathikashram',
+        destination: 'Chiloda',
+        stopIds: ['t_orig', 't_dest'],
+        departuresForward: ['08:00'],
+      );
+      await tester.pumpWidget(
+        ChangeNotifierProvider<TransitProvider>.value(
+          value: provider,
+          child: const MaterialApp(home: RouteTimetableScreen(route: gtslRoute)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(AppTransitSources.gtsl.labelGu), findsOneWidget);
     });
   });
 }

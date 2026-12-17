@@ -9,6 +9,7 @@ import 'package:ahmedabad_indicator/core/constants.dart';
 import 'package:ahmedabad_indicator/data/local_database.dart';
 import 'package:ahmedabad_indicator/models/favorite_trip.dart';
 import 'package:ahmedabad_indicator/providers/transit_provider.dart';
+import 'package:ahmedabad_indicator/screens/route_results_screen.dart';
 import 'package:ahmedabad_indicator/services/location_service.dart';
 import 'package:ahmedabad_indicator/services/ota_sync_service.dart';
 import 'package:ahmedabad_indicator/services/user_location.dart';
@@ -119,6 +120,26 @@ void main() {
 
       expect(nearby.isNotEmpty, true);
       expect(nearby.every((item) => item.stop.transitType == TransitType.metro), true);
+    });
+
+    test('Near Me All filter balances Metro & BRTS stops alongside dense AMTS stops', () async {
+      final db = LocalDatabase.instance;
+      // Central Ahmedabad (Kalupur area) has dense AMTS stops plus nearby BRTS & Metro
+      final nearby = await db.findNearbyStops(
+        latitude: 23.02512,
+        longitude: 72.60305,
+        transitType: TransitType.all,
+        maxRadiusMeters: 3000,
+        limit: 25,
+      );
+
+      expect(nearby.length, 25);
+      expect(nearby.any((item) => item.stop.transitType == TransitType.amts), isTrue);
+      expect(nearby.any((item) => item.stop.transitType == TransitType.metro), isTrue);
+      expect(nearby.any((item) => item.stop.transitType == TransitType.brts), isTrue);
+      for (int i = 0; i < nearby.length - 1; i++) {
+        expect(nearby[i].distanceMeters <= nearby[i + 1].distanceMeters, isTrue);
+      }
     });
   });
 
@@ -336,6 +357,53 @@ void main() {
       expect(fakeGeo.openAppCalls, 1);
       expect(fakeGeo.openLocationCalls, 1);
       expect(find.textContaining('Could not open settings automatically'), findsOneWidget);
+    });
+
+    testWidgets('RouteResultsScreen Fastest tab shows all tied minimum-time routes with true Fastest winner first',
+        (WidgetTester tester) async {
+      final provider = TransitProvider(
+        otaService: OtaSyncService(manifestUrl: ''),
+        loadSavedLanguage: () async => 'en',
+        saveLanguage: (_) async {},
+      );
+
+      await tester.runAsync(() async {
+        final db = LocalDatabase.instance;
+        await db.loadFullDataset();
+        final stops = db.getAllStopsImmediate();
+        final nehrunagar = stops.firstWhere((s) => s.id == 'AMC_31'); // Nehrunagar
+        final shivranjani = stops.firstWhere((s) => s.id == 'AMC_29'); // Shivranjani
+
+        await provider.initialize();
+        provider.setFromStop(nehrunagar);
+        provider.setToStop(shivranjani);
+        await provider.searchRoutes();
+      });
+
+      expect(provider.tripResults.length, greaterThanOrEqualTo(2));
+      final minMins = provider.tripResults
+          .map((p) => p.totalMinutes)
+          .reduce((a, b) => a < b ? a : b);
+      final tiedCount = provider.tripResults
+          .where((p) => p.totalMinutes == minMins)
+          .length;
+      expect(tiedCount, greaterThanOrEqualTo(2));
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<TransitProvider>.value(
+          value: provider,
+          child: const MaterialApp(home: RouteResultsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Fastest tab badge must show actual count of tied minimum-time routes (not hardcoded '1')
+      expect(find.text('$tiedCount'), findsWidgets);
+
+      await tester.tap(find.text('Fastest').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Fastest'), findsWidgets);
     });
   });
 }

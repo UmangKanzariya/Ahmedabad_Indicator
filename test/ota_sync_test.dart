@@ -155,6 +155,10 @@ void main() {
     LocalDatabase.instance.resetToInitialData();
   });
 
+  test('OtaConfig.currentAppBuild stays synced with 1.0.5+5 release build', () {
+    expect(OtaConfig.currentAppBuild, 5);
+  });
+
   test('Returns notConfigured safely when manifestUrl is empty', () async {
     final service = OtaSyncService(
       manifestUrl: '',

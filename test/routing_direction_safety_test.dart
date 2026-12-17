@@ -528,5 +528,155 @@ void main() {
       expect(sisterPlan.startsFromNearbyStop, isTrue);
       expect(sisterPlan.origin.id, sisterPlan.legs.first.fromStop.id);
     });
+
+    test('Fastest ranking breaks rounded-time ties using exactMinutes, sparse status, frequency, and walk distance', () {
+      const sA = StopModel(id: 'f_a', name: 'Stop A', transitType: TransitType.amts, latitude: 23.0000, longitude: 72.5000);
+      const sB = StopModel(id: 'f_b', name: 'Stop B', transitType: TransitType.amts, latitude: 23.0500, longitude: 72.5000); // ~5.56 km apart
+      const sMidAmts = StopModel(id: 'f_m1', name: 'Mid 1', transitType: TransitType.amts, latitude: 23.0250, longitude: 72.5000);
+      const sANearby = StopModel(id: 'f_a_near', name: 'Stop A Near', transitType: TransitType.amts, latitude: 23.0012, longitude: 72.5000); // ~133m walk
+
+      // 1. Two routes with identical stopsCount (6) & rounded totalMinutes (20m across all hours),
+      //    but slightly different exact path length -> exactMinutes breaks the tie cleanly.
+      const sEnd = StopModel(id: 'f_end', name: 'Stop End', transitType: TransitType.amts, latitude: 23.0374, longitude: 72.5000);
+      final straightMids = List.generate(
+        5,
+        (i) => StopModel(
+          id: 'f_st_${i + 1}',
+          name: 'Straight ${i + 1}',
+          transitType: TransitType.amts,
+          latitude: 23.0000 + (0.0374 * (i + 1) / 6.0),
+          longitude: 72.5000,
+        ),
+      );
+      final detourMids = [
+        const StopModel(id: 'f_dt_1', name: 'Detour 1', transitType: TransitType.amts, latitude: 23.0062, longitude: 72.5028),
+        const StopModel(id: 'f_dt_2', name: 'Detour 2', transitType: TransitType.amts, latitude: 23.0125, longitude: 72.5056),
+        const StopModel(id: 'f_dt_3', name: 'Detour 3', transitType: TransitType.amts, latitude: 23.0187, longitude: 72.5085),
+        const StopModel(id: 'f_dt_4', name: 'Detour 4', transitType: TransitType.amts, latitude: 23.0249, longitude: 72.5056),
+        const StopModel(id: 'f_dt_5', name: 'Detour 5', transitType: TransitType.amts, latitude: 23.0312, longitude: 72.5028),
+      ];
+
+      final curvierFirst = RouteModel(
+        id: 'amts_curvier_first',
+        routeNumber: 'AMTS 10',
+        routeName: 'Stop A ⇄ Stop End',
+        transitType: TransitType.amts,
+        origin: 'Stop A',
+        destination: 'Stop End',
+        stopIds: ['f_a', ...detourMids.map((s) => s.id), 'f_end'],
+        averageFrequencyMins: 10,
+      );
+      final straightSecond = RouteModel(
+        id: 'amts_straight_second',
+        routeNumber: 'AMTS 20',
+        routeName: 'Stop A ⇄ Stop End',
+        transitType: TransitType.amts,
+        origin: 'Stop A',
+        destination: 'Stop End',
+        stopIds: ['f_a', ...straightMids.map((s) => s.id), 'f_end'],
+        averageFrequencyMins: 10,
+      );
+
+      final exactPlans = RoutingEngine.findTripPlans(
+        origin: sA,
+        destination: sEnd,
+        allRoutes: [curvierFirst, straightSecond],
+        allStops: [sA, sEnd, ...straightMids, ...detourMids],
+      );
+      expect(exactPlans.length, 2);
+      expect(exactPlans.first.totalMinutes, exactPlans.last.totalMinutes);
+      expect(exactPlans.first.legs.first.routeNumber, 'AMTS 20');
+      expect(exactPlans.first.tag, TripTag.fastest);
+      expect(
+        exactPlans.first.exactMinutes,
+        lessThan(exactPlans.last.exactMinutes),
+      );
+
+      final selectedFastest = RoutingEngine.selectFastestPlans(exactPlans);
+      expect(selectedFastest.length, 2);
+      expect(selectedFastest.first.legs.first.routeNumber, 'AMTS 20');
+
+      // 2. Identical exactMinutes & stops: sparse (2 trips/day, first in list) vs frequent (8 min, second)
+      const sparseFirst = RouteModel(
+        id: 'amts_sparse',
+        routeNumber: 'AMTS 99S',
+        routeName: 'Stop A ⇄ Stop B',
+        transitType: TransitType.amts,
+        origin: 'Stop A',
+        destination: 'Stop B',
+        stopIds: ['f_a', 'f_m1', 'f_b'],
+        averageFrequencyMins: 0,
+        departuresForward: ['09:00', '17:00'],
+      );
+      const freqSecond = RouteModel(
+        id: 'amts_freq',
+        routeNumber: 'AMTS 99F',
+        routeName: 'Stop A ⇄ Stop B',
+        transitType: TransitType.amts,
+        origin: 'Stop A',
+        destination: 'Stop B',
+        stopIds: ['f_a', 'f_m1', 'f_b'],
+        averageFrequencyMins: 8,
+      );
+      const lowFreqThird = RouteModel(
+        id: 'amts_low_freq',
+        routeNumber: 'AMTS 99L',
+        routeName: 'Stop A ⇄ Stop B',
+        transitType: TransitType.amts,
+        origin: 'Stop A',
+        destination: 'Stop B',
+        stopIds: ['f_a', 'f_m1', 'f_b'],
+        averageFrequencyMins: 35,
+      );
+
+      final freqPlans = RoutingEngine.findTripPlans(
+        origin: sA,
+        destination: sB,
+        allRoutes: [sparseFirst, lowFreqThird, freqSecond],
+        allStops: [sA, sMidAmts, sB],
+      );
+      expect(freqPlans.length, 3);
+      expect(freqPlans.first.legs.first.routeNumber, 'AMTS 99F');
+      expect(freqPlans.first.tag, TripTag.fastest);
+
+      final freqTabList = RoutingEngine.selectFastestPlans(freqPlans);
+      expect(freqTabList.map((p) => p.legs.first.routeNumber).toList(), [
+        'AMTS 99F',
+        'AMTS 99L',
+        'AMTS 99S',
+      ]);
+
+      // 3. Identical exactMinutes & frequency: exact origin beats nearby sister-stop walk
+      const nearbyWalkRoute = RouteModel(
+        id: 'amts_walk',
+        routeNumber: 'AMTS 77W',
+        routeName: 'Stop A Near ⇄ Stop B',
+        transitType: TransitType.amts,
+        origin: 'Stop A Near',
+        destination: 'Stop B',
+        stopIds: ['f_a_near', 'f_b'],
+        averageFrequencyMins: 8,
+      );
+      const exactOrigRoute = RouteModel(
+        id: 'amts_exact',
+        routeNumber: 'AMTS 77E',
+        routeName: 'Stop A ⇄ Stop B',
+        transitType: TransitType.amts,
+        origin: 'Stop A',
+        destination: 'Stop B',
+        stopIds: ['f_a', 'f_b'],
+        averageFrequencyMins: 8,
+      );
+
+      final walkPlans = RoutingEngine.findTripPlans(
+        origin: sA,
+        destination: sB,
+        allRoutes: [nearbyWalkRoute, exactOrigRoute],
+        allStops: [sA, sANearby, sB],
+      );
+      expect(walkPlans.length, 2);
+      expect(walkPlans.first.legs.first.routeNumber, 'AMTS 77E');
+      expect(walkPlans.first.tag, TripTag.fastest);
+    });
   });
 }

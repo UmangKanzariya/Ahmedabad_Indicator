@@ -199,17 +199,24 @@ class MapLauncher {
     return Uri.https('wa.me', '/', {'text': message});
   }
 
-  /// Public Privacy Policy URL required for store compliance.
+  /// Public Privacy Policy URL matching the Google Play listing.
   static const String privacyPolicyUrl =
-      'https://github.com/UmangKanzariya/Ahmedabad_Indicator/blob/main/PRIVACY_POLICY.md';
+      'https://vertexile.com/products/ahmedabad-indicator/privacy';
+
+  /// Opens an external HTTPS link (e.g. official transit sources or policy pages).
+  static Future<bool> openExternalUrl(BuildContext context, String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return false;
+    return _launchExternalUri(
+      context,
+      uri,
+      errorKey: 'link_open_error',
+    );
+  }
 
   /// Opens the project's Privacy Policy page externally.
   static Future<bool> openPrivacyPolicy(BuildContext context) async {
-    return _launchExternalUri(
-      context,
-      Uri.parse(privacyPolicyUrl),
-      errorKey: 'link_open_error',
-    );
+    return openExternalUrl(context, privacyPolicyUrl);
   }
 
   /// Opens WhatsApp share composer prefilled with [message].

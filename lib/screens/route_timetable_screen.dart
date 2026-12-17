@@ -12,17 +12,32 @@ import '../utils/localized_context.dart';
 import '../utils/map_launcher.dart';
 import '../utils/route_search_helper.dart';
 import '../utils/timetable_slots_helper.dart';
+import '../widgets/shared/official_sources_card.dart';
 import '../widgets/shared/timeline_track_painter.dart';
 import '../widgets/transit_badge.dart';
+
+class _ServiceWindowStatus {
+  final bool isOperating;
+  final bool isPeak;
+  final String statusText;
+
+  const _ServiceWindowStatus({
+    required this.isOperating,
+    required this.isPeak,
+    required this.statusText,
+  });
+}
 
 class RouteTimetableScreen extends StatefulWidget {
   final RouteModel route;
   final List<RouteModel>? availableRoutes;
+  final DateTime Function()? nowProvider;
 
   const RouteTimetableScreen({
     super.key,
     required this.route,
     this.availableRoutes,
+    this.nowProvider,
   });
 
   @override
@@ -78,9 +93,47 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
     }
   }
 
+  _ServiceWindowStatus _evaluateServiceWindow({
+    required DateTime todayStart,
+    required DateTime todayEnd,
+    required DateTime now,
+    required bool isGu,
+    bool approximateStart = false,
+  }) {
+    final bool wrapsMidnight = todayEnd.isBefore(todayStart);
+    final bool isOperating;
+    if (wrapsMidnight) {
+      // Carryover from yesterday before todayEnd, or tonight's run starting at todayStart
+      isOperating = !now.isAfter(todayEnd) || !now.isBefore(todayStart);
+    } else {
+      isOperating = !now.isBefore(todayStart) && !now.isAfter(todayEnd);
+    }
+    final isPeak = isOperating && TransitSpeedConfig.isPeakHour(now);
+
+    final fmtStart = TimetableSlotsHelper.formatTime(todayStart);
+    final startDisplay = approximateStart ? '~$fmtStart' : fmtStart;
+
+    final String statusText;
+    if (isOperating) {
+      statusText = isPeak
+          ? (isGu ? 'સક્રિય સેવા • પીક અવર્સ' : 'Active Service • Peak Hours')
+          : (isGu ? 'સક્રિય સેવા • સામાન્ય સમય' : 'Active Service • Normal Hours');
+    } else if (wrapsMidnight || now.isBefore(todayStart)) {
+      statusText = isGu ? '$startDisplay થી શરૂ' : 'Starts $startDisplay';
+    } else {
+      statusText = isGu ? 'આજની સેવા પૂર્ણ' : 'Service Closed Today';
+    }
+
+    return _ServiceWindowStatus(
+      isOperating: isOperating,
+      isPeak: isPeak,
+      statusText: statusText,
+    );
+  }
+
   // Calculate service operation status and timings from real GTFS departures when present
   Map<String, dynamic> _calculateSchedule({required bool isGu}) {
-    final now = DateTime.now();
+    final now = widget.nowProvider?.call() ?? DateTime.now();
     final route = _activeRoute;
     final explicitDeps = route.departuresForDirection(reversed: _isReversed);
     final reverseDeps = route.departuresForDirection(reversed: !_isReversed);
@@ -112,25 +165,17 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
         int.tryParse(lastParts[1]) ?? 0,
       );
 
-      final isOperating = !now.isBefore(todayStart) && !now.isAfter(todayEnd);
-      final isPeak = isOperating && TransitSpeedConfig.isPeakHour(now);
-
-      String statusText;
-      if (now.isBefore(todayStart)) {
-        final fmtStart = TimetableSlotsHelper.formatTime(todayStart);
-        statusText = isGu ? '$fmtStart થી શરૂ' : 'Starts $fmtStart';
-      } else if (now.isAfter(todayEnd)) {
-        statusText = isGu ? 'આજની સેવા પૂર્ણ' : 'Service Closed Today';
-      } else {
-        statusText = isPeak
-            ? (isGu ? 'સક્રિય સેવા • પીક અવર્સ' : 'Active Service • Peak Hours')
-            : (isGu ? 'સક્રિય સેવા • સામાન્ય સમય' : 'Active Service • Normal Hours');
-      }
+      final window = _evaluateServiceWindow(
+        todayStart: todayStart,
+        todayEnd: todayEnd,
+        now: now,
+        isGu: isGu,
+      );
 
       return {
-        'status': statusText,
-        'isOperating': isOperating,
-        'isPeak': isPeak,
+        'status': window.statusText,
+        'isOperating': window.isOperating,
+        'isPeak': window.isPeak,
         'firstService': TimetableSlotsHelper.formatTime(todayStart),
         'lastService': TimetableSlotsHelper.formatTime(todayEnd),
         'frequency': freq,
@@ -167,22 +212,19 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
     final todayStart = DateTime(now.year, now.month, now.day, parsedStartHour, parsedStartMinute);
     final todayEnd = DateTime(now.year, now.month, now.day, parsedEndHour, parsedEndMinute);
 
-    final isOperating = now.isAfter(todayStart) && now.isBefore(todayEnd);
-    final isPeak = isOperating && TransitSpeedConfig.isPeakHour(now);
+    final window = _evaluateServiceWindow(
+      todayStart: todayStart,
+      todayEnd: todayEnd,
+      now: now,
+      isGu: isGu,
+      approximateStart: true,
+    );
 
-    String statusText;
-    if (missingOnlyThisDirection) {
-      statusText = isGu ? 'એકતરફી GTFS સમયપત્રક' : 'One-Way GTFS Schedule';
-    } else if (now.isBefore(todayStart)) {
-      final fmtStart = TimetableSlotsHelper.formatTime(todayStart);
-      statusText = isGu ? '~$fmtStart થી શરૂ' : 'Starts ~$fmtStart';
-    } else if (now.isAfter(todayEnd)) {
-      statusText = isGu ? 'આજની સેવા પૂર્ણ' : 'Service Closed Today';
-    } else {
-      statusText = isPeak
-          ? (isGu ? 'સક્રિય સેવા • પીક અવર્સ' : 'Active Service • Peak Hours')
-          : (isGu ? 'સક્રિય સેવા • સામાન્ય સમય' : 'Active Service • Normal Hours');
-    }
+    final bool isOperating = missingOnlyThisDirection ? false : window.isOperating;
+    final bool isPeak = missingOnlyThisDirection ? false : window.isPeak;
+    final String statusText = missingOnlyThisDirection
+        ? (isGu ? 'એકતરફી GTFS સમયપત્રક' : 'One-Way GTFS Schedule')
+        : window.statusText;
 
     final slotsResult = missingOnlyThisDirection
         ? const TimetableSlotsResult(
@@ -313,22 +355,29 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                           solid: true,
                         ),
                         const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 9, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: AppTheme.cobalt,
-                            borderRadius: BorderRadius.circular(7),
-                          ),
-                          child: Text(
-                            route.displayNumber,
-                            style: AppTheme.tabularNumberStyle(
-                              color: Colors.white,
-                              fontSize: 13.5,
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 9, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: AppTheme.cobalt,
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                              child: Text(
+                                route.displayNumber,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTheme.tabularNumberStyle(
+                                  color: Colors.white,
+                                  fontSize: 13.5,
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                        const Spacer(),
+                        const SizedBox(width: 8),
                         if (_activeRoute.stopIdsForDirection(reversed: _isReversed).length >= 2) ...[
                           InkWell(
                             onTap: () {
@@ -527,7 +576,9 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                                       ? (isGu ? 'GMRC મેટ્રો રેલ સેવા' : 'GMRC Metro Rail Service')
                                       : (route.transitType == TransitType.brts
                                           ? (isGu ? 'BRTS જનમાર્ગ કોરિડોર' : 'BRTS Janmarg Dedicated Corridor')
-                                          : (isGu ? 'AMTS સિટી બસ સેવા' : 'AMTS Municipal Feeder Service')),
+                                          : (route.routeNumber.toUpperCase().startsWith('GTSL')
+                                              ? (isGu ? 'GTSL ગાંધીનગર બસ સેવા' : 'GTSL Gandhinagar Bus Service')
+                                              : (isGu ? 'AMTS સિટી બસ સેવા' : 'AMTS Municipal Feeder Service'))),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w800,
                                     fontSize: 13,
@@ -560,12 +611,21 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                                     : '* Estimated departures based on public GTFS schedules from origin stop. Road traffic may affect arrival.')
                                 : (route.transitType == TransitType.metro
                                     ? (isGu
-                                        ? '* GMRC મેટ્રો (તા. 18/05/2026) અંદાજિત અંતરાલ. ચોક્કસ સમય માટે GMRC સ્ટેશન ચાર્ટ જુઓ.'
-                                        : '* Based on GMRC Metro intervals (w.e.f. May 2026). Check GMRC station chart for exact train times.')
+                                        ? '* GMRC મેટ્રોના અંદાજિત અંતરાલ મુજબ. ચોક્કસ સમય માટે GMRC સ્ટેશન ચાર્ટ જુઓ.'
+                                        : '* Based on estimated GMRC Metro intervals. Check GMRC station chart for exact train times.')
                                     : (isGu
                                         ? '* અંદાજિત સમયપત્રક. ચોક્કસ સમય માટે સ્ટોપ/બોર્ડ પર ચકાસો.'
                                         : '* Estimated schedule. Check station/stop boards for exact timings.')),
                             style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: AppTheme.textSecondary),
+                          ),
+                          const SizedBox(height: 6),
+                          OfficialSourceLinksRow(
+                            isGujarati: isGu,
+                            sources: AppTransitSources.forTypes(
+                              [route.transitType],
+                              hasGtsl: route.routeNumber.toUpperCase().startsWith('GTSL'),
+                              hasNonGtslAmts: !route.routeNumber.toUpperCase().startsWith('GTSL'),
+                            ),
                           ),
                         ],
                       ),
@@ -578,7 +638,7 @@ class _RouteTimetableScreenState extends State<RouteTimetableScreen> {
                           child: Text(
                             isRealGtfs
                                 ? (isGu
-                                    ? 'સત્તાવાર સમય ($originLabel થી)'
+                                    ? 'નિર્ધારિત સમય ($originLabel થી)'
                                     : 'Scheduled Departures (from $originLabel)')
                                 : '${AppTranslations.get('next_departures')} (${AppTranslations.get('est_slots_note')})',
                             style: const TextStyle(

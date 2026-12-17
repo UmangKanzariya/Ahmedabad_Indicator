@@ -309,5 +309,69 @@ void main() {
 
       expect(find.textContaining('2 trips/day'), findsOneWidget);
     });
+
+    testWidgets('RouteTimetableScreen handles after-midnight operating windows and avoids hardcoded dates',
+        (WidgetTester tester) async {
+      const overnightRoute = RouteModel(
+        id: 'night_loop',
+        routeNumber: 'AMTS Night',
+        routeName: 'Kalupur ⇆ Sarkhej',
+        transitType: TransitType.amts,
+        origin: 'Kalupur',
+        destination: 'Sarkhej',
+        stopIds: ['s1', 's2'],
+        averageFrequencyMins: 30,
+        operatingHours: '09:00 PM - 01:00 AM',
+        departuresForward: ['21:00', '22:00', '23:30', '00:30', '01:00'],
+      );
+
+      // 00:30 AM carryover from previous evening should be Active
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RouteTimetableScreen(
+            route: overnightRoute,
+            nowProvider: () => DateTime(2026, 12, 15, 0, 30),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Active Service'), findsOneWidget);
+
+      // 11:00 AM midday should say Starts 9:00 PM instead of Service Closed Today
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RouteTimetableScreen(
+            route: overnightRoute,
+            nowProvider: () => DateTime(2026, 12, 15, 11, 0),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Starts 9:00 PM'), findsOneWidget);
+      expect(find.text('Service Closed Today'), findsNothing);
+
+      // Metro timetable footnote should not hardcode May 2026
+      const metroRoute = RouteModel(
+        id: 'metro_blue',
+        routeNumber: 'Blue Line',
+        routeName: 'Thaltej Gam ⇆ Vastral Gam',
+        transitType: TransitType.metro,
+        origin: 'Thaltej Gam',
+        destination: 'Vastral Gam',
+        stopIds: ['m1', 'm2'],
+        averageFrequencyMins: 10,
+        operatingHours: '06:20 AM - 10:05 PM',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RouteTimetableScreen(
+            route: metroRoute,
+            nowProvider: () => DateTime(2026, 12, 15, 10, 0),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('May 2026'), findsNothing);
+    });
   });
 }

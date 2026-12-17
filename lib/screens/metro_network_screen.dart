@@ -9,6 +9,7 @@ import '../models/route_model.dart';
 import '../models/stop_model.dart';
 import '../providers/transit_provider.dart';
 import '../widgets/shared/crisp_bottom_nav.dart';
+import '../widgets/shared/official_sources_card.dart';
 import '../widgets/shared/timeline_track_painter.dart';
 
 class MetroNetworkScreen extends StatefulWidget {
@@ -353,6 +354,16 @@ class _MetroNetworkScreenState extends State<MetroNetworkScreen> with SingleTick
             ),
 
             // Station Timeline
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 6),
+              child: OfficialSourceLinksRow(
+                isGujarati: isGu,
+                sources: const [AppTransitSources.metro],
+                prefixText: isGu
+                    ? 'અંદાજિત સમય • સત્તાવાર સ્ત્રોત:'
+                    : 'Estimated timings • Official source:',
+              ),
+            ),
             Expanded(
               child: ListView.builder(
                 itemCount: stops.length,

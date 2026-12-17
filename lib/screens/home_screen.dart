@@ -13,6 +13,7 @@ import '../widgets/home/starred_commutes_bar.dart';
 import '../widgets/home/transit_services_grid.dart';
 import '../widgets/home/trip_planner_card.dart';
 import '../widgets/shared/crisp_bottom_nav.dart';
+import '../widgets/shared/official_sources_card.dart';
 import 'fare_calculator_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -370,6 +371,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
                           // 7. Recent Searches (Only when searched)
                           const RecentSearchesSection(),
+
+                          const SizedBox(height: 18),
+
+                          // 8. Independent Transit Disclaimer & Official Source Links
+                          OfficialSourcesCard(
+                            isGujarati: isGujarati,
+                            compact: true,
+                          ),
                         ],
                       ),
                     ),
@@ -673,65 +682,43 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                     const SizedBox(height: 12),
 
-                    // Unofficial Disclaimer & Clickable Privacy Policy Link
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 11, vertical: 9),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppTheme.borderSubtle),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            isGu
-                                ? 'સ્વતંત્ર પરિવહન માર્ગદર્શિકા — AMC, AMTS, AJL કે GMRC સાથે સંકળાયેલ નથી. સમય અને ભાડું અંદાજિત છે.'
-                                : 'Independent public transit guide — not affiliated with AMC, AMTS, AJL (Janmarg), or GMRC. Timings and fares are estimates.',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              height: 1.4,
-                              color: AppTheme.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          InkWell(
-                            onTap: () => MapLauncher.openPrivacyPolicy(context),
-                            borderRadius: BorderRadius.circular(6),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 2),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.privacy_tip_outlined,
-                                    size: 14,
-                                    color: AppTheme.cobalt,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    isGu
-                                        ? 'ગોપનીયતા નીતિ (Privacy Policy)'
-                                        : 'Privacy Policy',
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppTheme.cobalt,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  const Icon(
-                                    Icons.open_in_new_rounded,
-                                    size: 12,
-                                    color: AppTheme.cobalt,
-                                  ),
-                                ],
+                    // Unofficial Disclaimer, Official Sources & Clickable Privacy Policy Link
+                    OfficialSourcesCard(
+                      isGujarati: isGu,
+                      compact: true,
+                      footerAction: InkWell(
+                        onTap: () => MapLauncher.openPrivacyPolicy(context),
+                        borderRadius: BorderRadius.circular(6),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.privacy_tip_outlined,
+                                size: 14,
+                                color: AppTheme.cobalt,
                               ),
-                            ),
+                              const SizedBox(width: 5),
+                              Text(
+                                isGu
+                                    ? 'ગોપનીયતા નીતિ (Privacy Policy)'
+                                    : 'Privacy Policy',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.cobalt,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.open_in_new_rounded,
+                                size: 12,
+                                color: AppTheme.cobalt,
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 14),

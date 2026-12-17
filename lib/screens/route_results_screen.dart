@@ -6,6 +6,7 @@ import '../core/app_translations.dart';
 import '../models/trip_plan.dart';
 import '../models/stop_model.dart';
 import '../providers/transit_provider.dart';
+import '../services/routing_engine.dart';
 import '../widgets/route_card.dart';
 import '../widgets/nearby_direct_banner.dart';
 import 'route_detail_screen.dart';
@@ -50,7 +51,6 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
       BuildContext context, TransitProvider provider, StopModel from, StopModel to) async {
     final fromName = from.displayName(gujarati: provider.isGujarati);
     final toName = to.displayName(gujarati: provider.isGujarati);
-    final controller = TextEditingController(text: '$fromName ➔ $toName');
     final isFav = provider.isCurrentFavorite(from, to);
 
     if (isFav) {
@@ -69,60 +69,66 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
       return;
     }
 
-    final String? label = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          AppTranslations.get('add_to_starred'),
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              provider.isGujarati
-                  ? 'હોમ સ્ક્રીન પર ત્વરિત ૧-ટેપ એક્સેસ માટે આ મુસાફરીને નામ આપો:'
-                  : 'Give this commute a quick label for instant 1-tap access on the home screen:',
-              style: const TextStyle(fontSize: 13),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: provider.isGujarati ? 'રૂટનું નામ' : 'Commute Label',
-                hintText: provider.isGujarati ? 'દા.ત. ઓફિસ, ઘર, કોલેજ' : 'e.g. Office, Home, College',
-                border: const OutlineInputBorder(),
+    final controller = TextEditingController(text: '$fromName ➔ $toName');
+    String? label;
+    try {
+      label = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(
+            AppTranslations.get('add_to_starred'),
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                provider.isGujarati
+                    ? 'હોમ સ્ક્રીન પર ત્વરિત ૧-ટેપ એક્સેસ માટે આ મુસાફરીને નામ આપો:'
+                    : 'Give this commute a quick label for instant 1-tap access on the home screen:',
+                style: const TextStyle(fontSize: 13),
               ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: provider.isGujarati ? 'રૂટનું નામ' : 'Commute Label',
+                  hintText: provider.isGujarati ? 'દા.ત. ઓફિસ, ઘર, કોલેજ' : 'e.g. Office, Home, College',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                children: (provider.isGujarati
+                        ? ['🏢 ઓફિસ', '🏠 ઘર', '🎓 કોલેજ', '🏋️ જીમ']
+                        : ['🏢 Office', '🏠 Home', '🎓 College', '🏋️ Gym'])
+                    .map((tag) {
+                  return ActionChip(
+                    label: Text(tag, style: const TextStyle(fontSize: 11)),
+                    onPressed: () => controller.text = tag,
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, null),
+              child: Text(AppTranslations.get('cancel')),
             ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              children: (provider.isGujarati
-                      ? ['🏢 ઓફિસ', '🏠 ઘર', '🎓 કોલેજ', '🏋️ જીમ']
-                      : ['🏢 Office', '🏠 Home', '🎓 College', '🏋️ Gym'])
-                  .map((tag) {
-                return ActionChip(
-                  label: Text(tag, style: const TextStyle(fontSize: 11)),
-                  onPressed: () => controller.text = tag,
-                );
-              }).toList(),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+              child: Text(AppTranslations.get('save_starred')),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, null),
-            child: Text(AppTranslations.get('cancel')),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: Text(AppTranslations.get('save_starred')),
-          ),
-        ],
-      ),
-    );
+      );
+    } finally {
+      controller.dispose();
+    }
 
     if (label != null && label.isNotEmpty) {
       await provider.toggleFavorite(from, to, customLabel: label);
@@ -148,21 +154,7 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
 
     final allPlans = provider.tripResults;
     final directPlans = allPlans.where((p) => p.isDirect).toList();
-    final fastestPlans = allPlans.isNotEmpty
-        ? [
-            (List<TripPlan>.from(allPlans)
-                  ..sort((a, b) {
-                    if (a.totalMinutes != b.totalMinutes) {
-                      return a.totalMinutes.compareTo(b.totalMinutes);
-                    }
-                    if (a.totalFare != b.totalFare) {
-                      return a.totalFare.compareTo(b.totalFare);
-                    }
-                    return a.totalStopsCount.compareTo(b.totalStopsCount);
-                  }))
-                .first
-          ]
-        : <TripPlan>[];
+    final fastestPlans = RoutingEngine.selectFastestPlans(allPlans);
 
     return Scaffold(
       backgroundColor: AppTheme.canvasBackground,
@@ -410,7 +402,9 @@ class _RouteResultsScreenState extends State<RouteResultsScreen> {
                           'Fastest',
                           displayTitle: AppTranslations.get('fastest_filter'),
                           icon: Icons.bolt_rounded,
-                          badge: fastestPlans.isNotEmpty ? '1' : null,
+                          badge: fastestPlans.isNotEmpty
+                              ? '${fastestPlans.length}'
+                              : null,
                         ),
                       ],
                     ),

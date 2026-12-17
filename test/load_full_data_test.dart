@@ -142,4 +142,19 @@ void main() {
       await sqliteDb.close();
     }
   });
+
+  test('Concurrent dataset queries share load and expose full 637 routes', () async {
+    final db = LocalDatabase.instance;
+    final results = await Future.wait([
+      db.loadFullDataset(forceReload: false),
+      db.getAllRoutes(),
+      db.getAllStops(),
+      db.searchRoutesByQuery('16D'),
+    ]);
+
+    expect(db.isFullDatasetLoaded, isTrue);
+    expect((results[1] as List).length, 637);
+    expect((results[2] as List).length, 3258);
+    expect((results[3] as List).isNotEmpty, isTrue);
+  });
 }

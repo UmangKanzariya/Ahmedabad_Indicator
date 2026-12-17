@@ -200,6 +200,7 @@ class TripPlan {
   final TripTag tag;
   final bool isDirect;
   final int transfers;
+  final int exactMinutes;
   final int totalMinutes;
   final int rankScore;
   final double totalFare;
@@ -216,11 +217,39 @@ class TripPlan {
     required this.tag,
   })  : isDirect = legs.length == 1,
         transfers = legs.isEmpty ? 0 : legs.length - 1,
+        exactMinutes = _calcExactMinutes(legs),
         totalMinutes = _calcTotalMinutes(legs),
         rankScore = _calcRankScore(legs),
         totalFare = _calcTotalFare(legs),
         totalStopsCount = _calcTotalStopsCount(legs),
         transitTypesUsed = _calcTransitTypesUsed(legs);
+
+  bool get hasSparseLeg => legs.any((l) => l.isSparseSchedule);
+
+  /// Sum of frequency-derived expected waiting minutes across all legs.
+  int get expectedTotalWaitMinutes {
+    int wait = 0;
+    for (final leg in legs) {
+      wait += leg.expectedWaitMinutes();
+    }
+    return wait;
+  }
+
+  /// Number of ends requiring walking to/from a nearby sister stop (0..2).
+  int get nearbyAccessWalkCount =>
+      (startsFromNearbyStop ? 1 : 0) + (endsAtNearbyStop ? 1 : 0);
+
+  TripPlan copyWithTag(TripTag newTag) {
+    return TripPlan(
+      id: id,
+      origin: origin,
+      destination: destination,
+      requestedOrigin: requestedOrigin,
+      requestedDestination: requestedDestination,
+      legs: legs,
+      tag: newTag,
+    );
+  }
 
   /// Stop name shown to commuters (preserves searched origin even when boarding at a nearby hub stop).
   StopModel get displayOrigin => requestedOrigin ?? origin;
@@ -240,7 +269,7 @@ class TripPlan {
       legs.isNotEmpty &&
       requestedDestination!.id != legs.last.toStop.id;
 
-  static int _calcTotalMinutes(List<TripLeg> legs) {
+  static int _calcExactMinutes(List<TripLeg> legs) {
     if (legs.isEmpty) return 0;
     var sum = TransitSpeedConfig.firstBoardingWaitMin();
     for (final leg in legs) {
@@ -248,6 +277,12 @@ class TripPlan {
     }
     final transfers = legs.length - 1;
     sum += transfers * TransitSpeedConfig.transferBufferMin();
+    return math.max(1, sum);
+  }
+
+  static int _calcTotalMinutes(List<TripLeg> legs) {
+    if (legs.isEmpty) return 0;
+    final sum = _calcExactMinutes(legs);
     final rounded = ((sum / 5).round()) * 5;
     return math.max(5, rounded);
   }

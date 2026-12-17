@@ -20,7 +20,7 @@ class OtaConfig {
 
   /// Matches `android/app/build.gradle` versionCode so OTA manifests with higher
   /// `min_app_build` will not break older installed APKs.
-  static const int currentAppBuild = 1;
+  static const int currentAppBuild = 5;
 
   /// Hosted `version.json` URL (GitHub Raw / CDN / Cloudflare R2).
   /// When new stops or routes are pushed to `ota/` in the repo, apps sync automatically.

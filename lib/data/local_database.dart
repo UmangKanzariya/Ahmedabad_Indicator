@@ -92,6 +92,8 @@ class LocalDatabase {
   static Database? _database;
 
   bool _isFullDatasetLoaded = false;
+  bool _usingExplicitSeedReset = false;
+  Future<void>? _inFlightDatasetLoad;
   int _activeDataVersion = OtaConfig.bundledDataVersion;
   String _activeDataLabel = OtaConfig.bundledDataLabel;
   String _activeDataLabelGu = OtaConfig.bundledDataLabelGu;
@@ -103,6 +105,7 @@ class LocalDatabase {
   String get activeDataLabelGu => _activeDataLabelGu;
   String get activeLastUpdated => _activeLastUpdated;
   bool get isUsingOtaData => _isUsingOtaData;
+  bool get isFullDatasetLoaded => _isFullDatasetLoaded;
   int get stopsCount => _allInMemoryStops.length;
   int get routesCount => _allInMemoryRoutes.length;
   final List<StopModel> _allInMemoryStops = _initialSeedStops();
@@ -160,6 +163,7 @@ class LocalDatabase {
 
     _cachedPopularRouteNumbers.clear();
     _isFullDatasetLoaded = true;
+    _usingExplicitSeedReset = false;
 
     if (otaMetadata != null) {
       _activeDataVersion = otaMetadata.activeVersion;
@@ -199,7 +203,24 @@ class LocalDatabase {
   }
 
   Future<void> loadFullDataset({OtaSyncService? otaService, bool forceReload = false}) async {
+    _usingExplicitSeedReset = false;
     if (_isFullDatasetLoaded && !forceReload) return;
+    if (!forceReload && _inFlightDatasetLoad != null) {
+      return _inFlightDatasetLoad!;
+    }
+
+    final future = _performLoadFullDataset(otaService: otaService);
+    _inFlightDatasetLoad = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_inFlightDatasetLoad, future)) {
+        _inFlightDatasetLoad = null;
+      }
+    }
+  }
+
+  Future<void> _performLoadFullDataset({OtaSyncService? otaService}) async {
     try {
       // 1. Offline-first priority: Check if a valid newer OTA cache exists on local storage
       final syncService = otaService ?? OtaSyncService.instance;
@@ -230,8 +251,23 @@ class LocalDatabase {
     }
   }
 
+  /// Ensures callers wait for an active or unstarted full dataset load unless a test
+  /// explicitly requested seed fallback mode via [resetToInitialData].
+  Future<void> ensureDatasetReady() async {
+    final pending = _inFlightDatasetLoad;
+    if (pending != null) {
+      await pending;
+      return;
+    }
+    if (!_isFullDatasetLoaded && !_usingExplicitSeedReset) {
+      await loadFullDataset();
+    }
+  }
+
   void resetToInitialData() {
     _isFullDatasetLoaded = false;
+    _usingExplicitSeedReset = true;
+    _inFlightDatasetLoad = null;
     _activeDataVersion = OtaConfig.bundledDataVersion;
     _activeDataLabel = OtaConfig.bundledDataLabel;
     _activeDataLabelGu = OtaConfig.bundledDataLabelGu;
@@ -401,7 +437,8 @@ class LocalDatabase {
 
   // STOPS QUERIES
   Future<List<StopModel>> getAllStops({TransitType transitType = TransitType.all}) async {
-    if (_isFullDatasetLoaded || kIsWeb) {
+    await ensureDatasetReady();
+    if (_isFullDatasetLoaded || _usingExplicitSeedReset || kIsWeb) {
       return getAllStopsImmediate(transitType: transitType);
     }
 
@@ -434,7 +471,8 @@ class LocalDatabase {
 
   Future<List<StopModel>> searchStops(String query, {TransitType transitType = TransitType.all}) async {
     final cleanQuery = query.trim();
-    if (_isFullDatasetLoaded || kIsWeb) {
+    await ensureDatasetReady();
+    if (_isFullDatasetLoaded || _usingExplicitSeedReset || kIsWeb) {
       return StopSearchHelper.search(_allInMemoryStops, cleanQuery, transitType: transitType);
     }
 
@@ -552,16 +590,11 @@ class LocalDatabase {
   }
 
   Future<List<RouteModel>> getAllRoutes({TransitType transitType = TransitType.all}) async {
-    if (_allInMemoryRoutes.isEmpty) {
-      await loadFullDataset();
-    }
+    await ensureDatasetReady();
     return getAllRoutesImmediate(transitType: transitType);
   }
 
   Future<List<RouteModel>> searchRoutesByQuery(String query, {TransitType transitType = TransitType.all}) async {
-    if (_allInMemoryRoutes.isEmpty) {
-      await loadFullDataset();
-    }
     final all = await getAllRoutes(transitType: transitType);
     return RouteSearchHelper.search(
       all,
