@@ -533,7 +533,7 @@ void main() {
       const sA = StopModel(id: 'f_a', name: 'Stop A', transitType: TransitType.amts, latitude: 23.0000, longitude: 72.5000);
       const sB = StopModel(id: 'f_b', name: 'Stop B', transitType: TransitType.amts, latitude: 23.0500, longitude: 72.5000); // ~5.56 km apart
       const sMidAmts = StopModel(id: 'f_m1', name: 'Mid 1', transitType: TransitType.amts, latitude: 23.0250, longitude: 72.5000);
-      const sANearby = StopModel(id: 'f_a_near', name: 'Stop A Near', transitType: TransitType.amts, latitude: 23.0012, longitude: 72.5000); // ~133m walk
+      const sANearby = StopModel(id: 'f_a_near', name: 'Stop A Near', transitType: TransitType.amts, latitude: 23.0000, longitude: 72.5012); // ~123m walk east (equidistant to Stop B)
 
       // 1. Two routes with identical stopsCount (6) & rounded totalMinutes (20m across all hours),
       //    but slightly different exact path length -> exactMinutes breaks the tie cleanly.
